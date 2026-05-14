@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'il.ac.afeka.integrative'
-version = '1.0'
+version = '1.2'
 description = 'Demo project for Spring Boot'
 
 java {
