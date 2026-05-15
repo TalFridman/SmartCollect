@@ -1,0 +1,27 @@
+# Java compiled files
+*.class
+
+# Eclipse / STS generated files
+bin/
+.settings/
+.classpath
+.project
+
+# Gradle local cache and build output
+.gradle/
+build/
+
+# Logs
+*.log
+logs/
+
+# Environment / secrets
+.env
+.env.*
+application-local.properties
+application-secret.properties
+application-dev.properties
+
+# OS files
+.DS_Store
+Thumbs.db
