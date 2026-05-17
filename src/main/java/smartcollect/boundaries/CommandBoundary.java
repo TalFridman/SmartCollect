@@ -6,6 +6,8 @@ import java.util.Map;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.keyvalue.annotation.KeySpace;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @KeySpace("commands")
 public class CommandBoundary {
 	@Id
@@ -20,7 +22,8 @@ public class CommandBoundary {
 
 	public CommandBoundary() {
 	}
-
+	
+	@JsonIgnore
 	public String getInternalId() {
 		return internalId;
 	}

@@ -4,7 +4,10 @@ import java.util.Map;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.keyvalue.annotation.KeySpace;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
+@JsonPropertyOrder({ "userId", "role", "username", "avatar" })
 @KeySpace("users")
 public class UserBoundary {
 	@Id
@@ -17,7 +20,8 @@ public class UserBoundary {
 
 	public UserBoundary() {
 	}
-
+	
+	@JsonIgnore
 	public String getId() {
 		return id;
 	}

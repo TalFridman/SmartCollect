@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.keyvalue.annotation.KeySpace;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @KeySpace("objects")
 public class ObjectBoundary {
@@ -22,7 +23,8 @@ public class ObjectBoundary {
 
 	public ObjectBoundary() {
 	}
-
+	
+	@JsonIgnore
 	public String getId() {
 		return id;
 	}
