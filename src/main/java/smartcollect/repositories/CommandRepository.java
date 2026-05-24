@@ -1,10 +1,10 @@
 package smartcollect.repositories;
 
-import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.MongoRepository;
 
 import smartcollect.boundaries.CommandBoundary;
 
 
-public interface CommandRepository extends CrudRepository<CommandBoundary, String> {
+public interface CommandRepository extends MongoRepository<CommandBoundary, String> {
 
 }

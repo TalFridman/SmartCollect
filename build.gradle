@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'il.ac.afeka.integrative'
-version = '1.2'
+version = '1.3' // updated version to meet Sprint 3 specifications
 description = 'Demo project for Spring Boot'
 
 java {
@@ -19,17 +19,37 @@ repositories {
 }
 
 dependencies {
+	// provide REST API over HTTP capabilities
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-	implementation 'org.springframework.data:spring-data-keyvalue'
-	implementation 'org.springframework.boot:spring-boot-starter-restclient'
 	
+	// simulates database using Maps
+	// implementation 'org.springframework.data:spring-data-keyvalue'
+	
+	// utilities for testing HTTP REST API
+	implementation 'org.springframework.boot:spring-boot-starter-restclient'
+		
 	// Source: https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.2'
 	
+	// integrate project with MongoDB database
+	implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+	
+	// integrate with Docker Compose for managing MongoDB Container
+	developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+	
+	// helper utilities for project development
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	
+	
+	// utilities for integration tests
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-mongodb-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-mongodb'
 }
 
 tasks.named('test') {
