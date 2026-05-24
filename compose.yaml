@@ -1,0 +1,10 @@
+services:
+  mongodb:
+    image: 'mongo:latest'
+    container_name: smartcollect_mongodb
+    environment:
+      - 'MONGO_INITDB_DATABASE=smartcollect'
+      - 'MONGO_INITDB_ROOT_USERNAME=root'
+      - 'MONGO_INITDB_ROOT_PASSWORD=secret'
+    ports:
+      - '27017'
