@@ -18,7 +18,6 @@ public class UserServiceImpl implements UserService {
 	private UserRepository userRepository;
 	private String systemID;
 
-	// because UserBoundary does not contain password in the returned JSON
 	private Map<String, String> passwords;
 
 	public UserServiceImpl(
@@ -55,7 +54,14 @@ public class UserServiceImpl implements UserService {
 			throw new RuntimeException("Avatar must not be null");
 		}
 
+		validateEmail(user.getEmail());
+		validatePassword(user.getPassword());
+
 		String internalId = this.systemID + "#" + user.getEmail();
+
+		if (this.userRepository.existsById(internalId)) {
+			throw new RuntimeException("User already exists");
+		}
 
 		Map<String, Object> userId = new HashMap<>();
 		userId.put("email", user.getEmail());
@@ -139,8 +145,18 @@ public class UserServiceImpl implements UserService {
 
 		UserBoundary user = existingUser.get();
 
-		// PUT must not change email or systemID
-		// Therefore we do not touch id and userId
+		/*
+		 * חסימת שינוי email או systemID:
+		 * לא משתמשים ב-update.getEmail()
+		 * לא יוצרים userId חדש
+		 * לא משנים את id
+		 */
+		user.setId(internalId);
+
+		Map<String, Object> protectedUserId = new HashMap<>();
+		protectedUserId.put("email", userEmail);
+		protectedUserId.put("systemID", systemID);
+		user.setUserId(protectedUserId);
 
 		if (update.getRole() != null) {
 			user.setRole(update.getRole());
@@ -155,6 +171,7 @@ public class UserServiceImpl implements UserService {
 		}
 
 		if (update.getPassword() != null) {
+			validatePassword(update.getPassword());
 			this.passwords.put(internalId, update.getPassword());
 		}
 
@@ -170,5 +187,27 @@ public class UserServiceImpl implements UserService {
 	public void deleteAllUsers() {
 		this.userRepository.deleteAll();
 		this.passwords.clear();
+	}
+
+	private void validateEmail(String email) {
+		String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
+
+		if (!email.matches(emailRegex)) {
+			throw new RuntimeException("Invalid email format");
+		}
+	}
+
+	private void validatePassword(String password) {
+		if (password.length() < 5) {
+			throw new RuntimeException("Password must be at least 5 characters long");
+		}
+
+		if (!password.matches(".*\\d.*")) {
+			throw new RuntimeException("Password must contain at least one digit");
+		}
+
+		if (!password.matches(".*[^A-Za-z0-9].*")) {
+			throw new RuntimeException("Password must contain at least one special character");
+		}
 	}
 }
