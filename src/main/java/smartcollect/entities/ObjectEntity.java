@@ -1,0 +1,99 @@
+package smartcollect.entities;
+
+import java.util.Date;
+import java.util.Map;
+
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+//1. Annotation directing MongoDB on which collection to use for saving data
+@Document(collection = "objects")
+public class ObjectEntity {
+
+	// 2. Mandatory annotation - marks the primary key in the database
+	@Id
+	private String id;
+	
+	// 3. Define the actual class fields
+	private String type;
+	private String alias;
+	private Boolean active;
+	private Map<String, Object> location;
+	private Map<String, Object> objectDetails;
+	private Map<String, Object> objectId;
+	private Map<String, Object> createdBy;
+	private Date creationTimestamp;
+
+	// --- Getters & Setters ---
+	public String getId() {
+		return id;
+	}
+
+	public void setId(String id) {
+		this.id = id;
+	}
+
+	public String getType() {
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+	}
+
+	public String getAlias() {
+		return alias;
+	}
+
+	public void setAlias(String alias) {
+		this.alias = alias;
+	}
+
+	public Boolean getActive() {
+		return active;
+	}
+
+	public void setActive(Boolean active) {
+		this.active = active;
+	}
+
+	public Map<String, Object> getLocation() {
+		return location;
+	}
+
+	public void setLocation(Map<String, Object> location) {
+		this.location = location;
+	}
+
+	public Map<String, Object> getObjectDetails() {
+		return objectDetails;
+	}
+
+	public void setObjectDetails(Map<String, Object> objectDetails) {
+		this.objectDetails = objectDetails;
+	}
+
+	public Map<String, Object> getObjectId() {
+		return objectId;
+	}
+
+	public void setObjectId(Map<String, Object> objectId) {
+		this.objectId = objectId;
+	}
+
+	public Map<String, Object> getCreatedBy() {
+		return createdBy;
+	}
+
+	public void setCreatedBy(Map<String, Object> createdBy) {
+		this.createdBy = createdBy;
+	}
+
+	public Date getCreationTimestamp() {
+		return creationTimestamp;
+	}
+
+	public void setCreationTimestamp(Date creationTimestamp) {
+		this.creationTimestamp = creationTimestamp;
+	}
+}
