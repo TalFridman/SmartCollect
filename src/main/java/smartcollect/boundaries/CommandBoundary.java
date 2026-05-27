@@ -4,11 +4,9 @@ import java.time.ZonedDateTime;
 import java.util.Map;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.keyvalue.annotation.KeySpace;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-@KeySpace("commands")
 public class CommandBoundary {
 	@Id
 	private String internalId; // key for RAM Map storage

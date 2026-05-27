@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 import smartcollect.boundaries.UserBoundary;
 import smartcollect.boundaries.UserWithPasswordBoundary;
+import smartcollect.errors.BadRequestException;
+import smartcollect.errors.NotFoundException;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.UserService;
 
@@ -31,27 +33,27 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public UserBoundary createUser(UserWithPasswordBoundary user) {
 		if (user == null) {
-			throw new RuntimeException("User must not be null");
+			throw new BadRequestException("User must not be null");
 		}
 
 		if (user.getEmail() == null) {
-			throw new RuntimeException("Email must not be null");
+			throw new BadRequestException("Email must not be null");
 		}
 
 		if (user.getPassword() == null) {
-			throw new RuntimeException("Password must not be null");
+			throw new BadRequestException("Password must not be null");
 		}
 
 		if (user.getRole() == null) {
-			throw new RuntimeException("Role must not be null");
+			throw new BadRequestException("Role must not be null");
 		}
 
 		if (user.getUsername() == null) {
-			throw new RuntimeException("Username must not be null");
+			throw new BadRequestException("Username must not be null");
 		}
 
 		if (user.getAvatar() == null) {
-			throw new RuntimeException("Avatar must not be null");
+			throw new BadRequestException("Avatar must not be null");
 		}
 
 		validateEmail(user.getEmail());
@@ -60,7 +62,7 @@ public class UserServiceImpl implements UserService {
 		String internalId = this.systemID + "#" + user.getEmail();
 
 		if (this.userRepository.existsById(internalId)) {
-			throw new RuntimeException("User already exists");
+			throw new BadRequestException("User already exists");
 		}
 
 		Map<String, Object> userId = new HashMap<>();
@@ -83,15 +85,15 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public UserBoundary login(String systemID, String userEmail, String password) {
 		if (systemID == null) {
-			throw new RuntimeException("SystemID must not be null");
+			throw new BadRequestException("SystemID must not be null");
 		}
 
 		if (userEmail == null) {
-			throw new RuntimeException("User email must not be null");
+			throw new BadRequestException("User email must not be null");
 		}
 
 		if (password == null) {
-			throw new RuntimeException("Password must not be null");
+			throw new BadRequestException("Password must not be null");
 		}
 
 		String internalId = systemID + "#" + userEmail;
@@ -99,13 +101,13 @@ public class UserServiceImpl implements UserService {
 		Optional<UserBoundary> user = this.userRepository.findById(internalId);
 
 		if (user.isEmpty()) {
-			throw new RuntimeException("User does not exist");
+			throw new NotFoundException("User does not exist");
 		}
 
 		String savedPassword = this.passwords.get(internalId);
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
-			throw new RuntimeException("Wrong password");
+			throw new BadRequestException("Wrong password");
 		}
 
 		return user.get();
@@ -114,19 +116,19 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public void updateUser(String systemID, String userEmail, String password, UserWithPasswordBoundary update) {
 		if (systemID == null) {
-			throw new RuntimeException("SystemID must not be null");
+			throw new BadRequestException("SystemID must not be null");
 		}
 
 		if (userEmail == null) {
-			throw new RuntimeException("User email must not be null");
+			throw new BadRequestException("User email must not be null");
 		}
 
 		if (password == null) {
-			throw new RuntimeException("Password must not be null");
+			throw new BadRequestException("Password must not be null");
 		}
 
 		if (update == null) {
-			throw new RuntimeException("Update must not be null");
+			throw new BadRequestException("Update must not be null");
 		}
 
 		String internalId = systemID + "#" + userEmail;
@@ -134,13 +136,13 @@ public class UserServiceImpl implements UserService {
 		Optional<UserBoundary> existingUser = this.userRepository.findById(internalId);
 
 		if (existingUser.isEmpty()) {
-			throw new RuntimeException("User does not exist");
+			throw new NotFoundException("User does not exist");
 		}
 
 		String savedPassword = this.passwords.get(internalId);
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
-			throw new RuntimeException("Wrong password");
+			throw new BadRequestException("Wrong password");
 		}
 
 		UserBoundary user = existingUser.get();
@@ -193,21 +195,21 @@ public class UserServiceImpl implements UserService {
 		String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
 
 		if (!email.matches(emailRegex)) {
-			throw new RuntimeException("Invalid email format");
+			throw new BadRequestException("Invalid email format");
 		}
 	}
 
 	private void validatePassword(String password) {
 		if (password.length() < 5) {
-			throw new RuntimeException("Password must be at least 5 characters long");
+			throw new BadRequestException("Password must be at least 5 characters long");
 		}
 
 		if (!password.matches(".*\\d.*")) {
-			throw new RuntimeException("Password must contain at least one digit");
+			throw new BadRequestException("Password must contain at least one digit");
 		}
 
 		if (!password.matches(".*[^A-Za-z0-9].*")) {
-			throw new RuntimeException("Password must contain at least one special character");
+			throw new BadRequestException("Password must contain at least one special character");
 		}
 	}
 }

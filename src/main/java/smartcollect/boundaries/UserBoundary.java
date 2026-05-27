@@ -3,12 +3,11 @@ package smartcollect.boundaries;
 import java.util.Map;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.keyvalue.annotation.KeySpace;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 @JsonPropertyOrder({ "userId", "role", "username", "avatar" })
-@KeySpace("users")
 public class UserBoundary {
 	@Id
 	private String id; // key for RAM Map storage

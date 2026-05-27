@@ -4,10 +4,9 @@ import java.time.ZonedDateTime;
 import java.util.Map;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.keyvalue.annotation.KeySpace;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-@KeySpace("objects")
 public class ObjectBoundary {
 	@Id
 	private String id; // key for RAM Map storage

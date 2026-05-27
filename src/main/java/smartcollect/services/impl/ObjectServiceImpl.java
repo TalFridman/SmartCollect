@@ -4,21 +4,22 @@ import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID; 
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import java.util.UUID;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import smartcollect.boundaries.ObjectBoundary;
-import smartcollect.entities.ObjectEntity; 
 import smartcollect.converters.ObjectConverter;
+import smartcollect.entities.ObjectEntity;
+import smartcollect.errors.BadRequestException;
+import smartcollect.errors.NotFoundException;
 import smartcollect.repositories.ObjectRepository;
-import smartcollect.repositories.UserRepository; 
+import smartcollect.repositories.UserRepository;
 import smartcollect.services.ObjectService;
-import org.springframework.transaction.annotation.Transactional;
 
 
 
@@ -46,19 +47,19 @@ public class ObjectServiceImpl implements ObjectService {
 	@Transactional(readOnly = false)
 	public ObjectBoundary createObject(ObjectBoundary object) {
 		if (object == null) {
-			throw new RuntimeException("Object must not be null");
+			throw new BadRequestException("Object must not be null");
 		}
 		if (object.getType() == null) {
-			throw new RuntimeException("Object type must not be null");
+			throw new BadRequestException("Object type must not be null");
 		}
 		if (object.getAlias() == null) {
-			throw new RuntimeException("Object alias must not be null");
+			throw new BadRequestException("Object alias must not be null");
 		}
 		if (object.getActive() == null) {
-			throw new RuntimeException("Object active must not be null");
+			throw new BadRequestException("Object active must not be null");
 		}
 		if (object.getCreatedBy() == null || object.getCreatedBy().getUserId() == null) {
-			throw new RuntimeException("Object createdBy must not be null");
+			throw new BadRequestException("Object createdBy must not be null");
 		}
 
 		// 1. Verify the creating user exists in the database (MongoDB)
@@ -67,7 +68,7 @@ public class ObjectServiceImpl implements ObjectService {
 		String userInternalId = userSuperapp + "#" + userEmail; 
 
 		if (!this.userRepository.existsById(userInternalId)) {
-			throw new RuntimeException("User with ID " + userInternalId + " does not exist. Cannot create object.");
+			throw new NotFoundException("User with ID " + userInternalId + " does not exist. Cannot create object.");
 		}
 
 		// 2. Generate a universally unique identifier (UUID) that persists across server restarts
@@ -102,10 +103,10 @@ public class ObjectServiceImpl implements ObjectService {
 	@Transactional(readOnly = true)
 	public ObjectBoundary getObject(String systemID, String objectId) {
 		if (systemID == null) {
-			throw new RuntimeException("SystemID must not be null");
+			throw new BadRequestException("SystemID must not be null");
 		}
 		if (objectId == null) {
-			throw new RuntimeException("ObjectID must not be null");
+			throw new BadRequestException("ObjectID must not be null");
 		}
 
 		String internalId = systemID + "#" + objectId;
@@ -114,7 +115,7 @@ public class ObjectServiceImpl implements ObjectService {
 		Optional<ObjectEntity> entityOptional = this.objectRepository.findById(internalId);
 
 		if (entityOptional.isEmpty()) {
-			throw new RuntimeException("Object does not exist");
+			throw new NotFoundException("Object does not exist");
 		}
 
 		return this.objectConverter.toBoundary(entityOptional.get());
@@ -124,13 +125,13 @@ public class ObjectServiceImpl implements ObjectService {
 	@Transactional(readOnly = false)
 	public void updateObject(String systemID, String objectId, ObjectBoundary update) {
 		if (systemID == null) {
-			throw new RuntimeException("SystemID must not be null");
+			throw new BadRequestException("SystemID must not be null");
 		}
 		if (objectId == null) {
-			throw new RuntimeException("ObjectID must not be null");
+			throw new BadRequestException("ObjectID must not be null");
 		}
 		if (update == null) {
-			throw new RuntimeException("Update must not be null");
+			throw new BadRequestException("Update must not be null");
 		}
 
 		String internalId = systemID + "#" + objectId;
@@ -139,7 +140,7 @@ public class ObjectServiceImpl implements ObjectService {
 		Optional<ObjectEntity> existingEntityOptional = this.objectRepository.findById(internalId);
 
 		if (existingEntityOptional.isEmpty()) {
-			throw new RuntimeException("Object does not exist");
+			throw new NotFoundException("Object does not exist");
 		}
 
 		ObjectEntity entity = existingEntityOptional.get();

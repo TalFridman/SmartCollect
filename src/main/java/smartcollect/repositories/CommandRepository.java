@@ -1,6 +1,6 @@
 package smartcollect.repositories;
 
-import org.springframework.data.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import smartcollect.boundaries.CommandBoundary;
 

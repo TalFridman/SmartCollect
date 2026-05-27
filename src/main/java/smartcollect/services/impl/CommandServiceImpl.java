@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import smartcollect.boundaries.CommandBoundary;
+import smartcollect.errors.BadRequestException;
 import smartcollect.repositories.CommandRepository;
 import smartcollect.services.CommandService;
 
@@ -29,11 +30,11 @@ public class CommandServiceImpl implements CommandService {
 	@Override
 	public Object[] invokeCommand(CommandBoundary command) {
 		if (command == null) {
-			throw new RuntimeException("Command must not be null");
+			throw new BadRequestException("Command must not be null");
 		}
 
 		if (command.getCommand() == null) {
-			throw new RuntimeException("Command name must not be null");
+			throw new BadRequestException("Command name must not be null");
 		}
 
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();
