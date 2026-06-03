@@ -1,0 +1,57 @@
+package smartcollect.converters;
+
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.Date;
+
+import org.springframework.stereotype.Component;
+
+import smartcollect.boundaries.CommandBoundary;
+import smartcollect.entities.CommandEntity;
+
+@Component
+public class CommandConverter {
+
+	public CommandBoundary toBoundary(CommandEntity entity) {
+		CommandBoundary boundary = new CommandBoundary();
+
+		boundary.setInternalId(entity.getId());
+		boundary.setId(entity.getCommandId());
+		boundary.setCommand(entity.getCommand());
+		boundary.setTargetObject(entity.getTargetObject());
+
+		if (entity.getCreationTimestamp() != null) {
+			boundary.setInvocationTimestamp(
+					ZonedDateTime.ofInstant(
+							entity.getCreationTimestamp().toInstant(),
+							ZoneId.systemDefault()
+					)
+			);
+		}
+
+		boundary.setInvokedBy(entity.getInvokedBy());
+		boundary.setCommandAttributes(entity.getCommandAttributes());
+
+		return boundary;
+	}
+
+	public CommandEntity toEntity(CommandBoundary boundary) {
+		CommandEntity entity = new CommandEntity();
+
+		entity.setId(boundary.getInternalId());
+		entity.setCommandId(boundary.getId());
+		entity.setCommand(boundary.getCommand());
+		entity.setTargetObject(boundary.getTargetObject());
+
+		if (boundary.getInvocationTimestamp() != null) {
+			entity.setCreationTimestamp(
+					Date.from(boundary.getInvocationTimestamp().toInstant())
+			);
+		}
+
+		entity.setInvokedBy(boundary.getInvokedBy());
+		entity.setCommandAttributes(boundary.getCommandAttributes());
+
+		return entity;
+	}
+}

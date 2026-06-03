@@ -2,9 +2,9 @@ package smartcollect.repositories;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import smartcollect.boundaries.CommandBoundary;
+import smartcollect.entities.CommandEntity;
 
 
-public interface CommandRepository extends MongoRepository<CommandBoundary, String> {
+public interface CommandRepository extends MongoRepository<CommandEntity, String> {
 
 }

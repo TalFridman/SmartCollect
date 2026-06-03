@@ -2,8 +2,8 @@ package smartcollect.repositories;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import smartcollect.boundaries.UserBoundary;
+import smartcollect.entities.UserEntity;
 
-public interface UserRepository extends MongoRepository<UserBoundary, String> {
+public interface UserRepository extends MongoRepository<UserEntity, String> {
 
 }

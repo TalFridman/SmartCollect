@@ -58,13 +58,19 @@ public class ObjectServiceImpl implements ObjectService {
 		if (object.getActive() == null) {
 			throw new BadRequestException("Object active must not be null");
 		}
-		if (object.getCreatedBy() == null || object.getCreatedBy().getUserId() == null) {
+		if (object.getCreatedBy() == null) {
 			throw new BadRequestException("Object createdBy must not be null");
 		}
 
+		Map<String, Object> userIdMap = (Map<String, Object>) object.getCreatedBy().get("userId");
+
+		if (userIdMap == null) {
+			throw new BadRequestException("Object createdBy userId must not be null");
+		}
+
 		// 1. Verify the creating user exists in the database (MongoDB)
-		String userSuperapp = object.getCreatedBy().getUserId().getSuperapp();
-		String userEmail = object.getCreatedBy().getUserId().getEmail();
+		String userSuperapp = (String) userIdMap.get("superapp");
+		String userEmail = (String) userIdMap.get("email");
 		String userInternalId = userSuperapp + "#" + userEmail; 
 
 		if (!this.userRepository.existsById(userInternalId)) {

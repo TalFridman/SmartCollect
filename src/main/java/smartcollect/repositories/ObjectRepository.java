@@ -2,9 +2,9 @@ package smartcollect.repositories;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import smartcollect.boundaries.ObjectBoundary;
+import smartcollect.entities.ObjectEntity;
 
 
-public interface ObjectRepository extends MongoRepository<ObjectBoundary, String> {
+public interface ObjectRepository extends MongoRepository<ObjectEntity, String> {
 
 }
