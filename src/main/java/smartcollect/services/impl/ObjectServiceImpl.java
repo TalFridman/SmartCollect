@@ -82,16 +82,16 @@ public class ObjectServiceImpl implements ObjectService {
 		String internalId = this.systemID + "#" + generatedObjectId;
 
 		Map<String, Object> objectIdMap = new HashMap<>();
-		objectIdMap.put("objectId", generatedObjectId);
+		objectIdMap.put("id", generatedObjectId);
 		objectIdMap.put("systemID", this.systemID);
 
 		// Update the Boundary with server-generated data
 		object.setId(internalId);
 		object.setObjectId(objectIdMap);
-		object.setCreationTimestamp(ZonedDateTime.now()); // יצירת תאריך אוטומטי בשרת
+		object.setCreatedTimestamp(ZonedDateTime.now()); // יצירת תאריך אוטומטי בשרת
 
-		if (object.getObjectDetails() == null) {
-			object.setObjectDetails(new HashMap<>());
+		if (object.getMoreAttributes() == null) {
+			object.setMoreAttributes(new HashMap<>());
 		}
 
 		if (object.getLocation() == null) {
@@ -170,8 +170,8 @@ public class ObjectServiceImpl implements ObjectService {
 			entity.setLocation(update.getLocation());
 		}
 
-		if (update.getObjectDetails() != null) {
-			entity.setObjectDetails(update.getObjectDetails());
+		if (update.getMoreAttributes() != null) {
+			entity.setMoreAttributes(update.getMoreAttributes());
 		}
 
 		// Save the updated Entity back to MongoDB

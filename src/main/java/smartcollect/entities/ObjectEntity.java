@@ -13,13 +13,13 @@ public class ObjectEntity {
 	// 2. Mandatory annotation - marks the primary key in the database
 	@Id
 	private String id;
-	
+
 	// 3. Define the actual class fields
 	private String type;
 	private String alias;
 	private Boolean active;
 	private Map<String, Object> location;
-	private Map<String, Object> objectDetails;
+	private Map<String, Object> moreAttributes;
 	private Map<String, Object> objectId;
 	private Map<String, Object> createdBy;
 	private Date creationTimestamp;
@@ -65,12 +65,12 @@ public class ObjectEntity {
 		this.location = location;
 	}
 
-	public Map<String, Object> getObjectDetails() {
-		return objectDetails;
+	public Map<String, Object> getMoreAttributes() {
+		return moreAttributes;
 	}
 
-	public void setObjectDetails(Map<String, Object> objectDetails) {
-		this.objectDetails = objectDetails;
+	public void setMoreAttributes(Map<String, Object> moreAttributes) {
+		this.moreAttributes = moreAttributes;
 	}
 
 	public Map<String, Object> getObjectId() {

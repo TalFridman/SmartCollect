@@ -20,19 +20,19 @@ public class ObjectConverter {
 		boundary.setType(entity.getType());
 		boundary.setAlias(entity.getAlias());
 		boundary.setActive(entity.getActive());
-		
+
 		boundary.setLocation(entity.getLocation());
-		boundary.setObjectDetails(entity.getObjectDetails());
-		
+		boundary.setMoreAttributes(entity.getMoreAttributes());
+
 		// Handle the complex ObjectId field
 		boundary.setObjectId(entity.getObjectId());
-		
+
 		// Handle the complex CreatedBy field
 		boundary.setCreatedBy(entity.getCreatedBy());
 
 		// Date conversion: from MongoDB Date back to JSON ZonedDateTime
 		if (entity.getCreationTimestamp() != null) {
-			boundary.setCreationTimestamp(
+			boundary.setCreatedTimestamp(
 					ZonedDateTime.ofInstant(
 							entity.getCreationTimestamp().toInstant(),
 							ZoneId.systemDefault()
@@ -51,18 +51,18 @@ public class ObjectConverter {
 		entity.setType(boundary.getType());
 		entity.setAlias(boundary.getAlias());
 		entity.setActive(boundary.getActive());
-		
+
 		entity.setLocation(boundary.getLocation());
-		entity.setObjectDetails(boundary.getObjectDetails());
-		
+		entity.setMoreAttributes(boundary.getMoreAttributes());
+
 		// Map complex fields (MongoDB easily stores Maps and nested objects)
 		entity.setObjectId(boundary.getObjectId());
 		entity.setCreatedBy(boundary.getCreatedBy());
 
 		// Date conversion: from client's ZonedDateTime to the Date required by MongoDB
-		if (boundary.getCreationTimestamp() != null) {
+		if (boundary.getCreatedTimestamp() != null) {
 			entity.setCreationTimestamp(
-					Date.from(boundary.getCreationTimestamp().toInstant())
+					Date.from(boundary.getCreatedTimestamp().toInstant())
 			);
 		}
 

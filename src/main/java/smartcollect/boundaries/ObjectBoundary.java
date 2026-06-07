@@ -9,20 +9,20 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class ObjectBoundary {
 	@Id
-	private String id; // key for RAM Map storage
+	private String id; // internal composite key, not exposed in JSON
 
 	private Map<String, Object> objectId;
 	private String type;
 	private String alias;
 	private Boolean active;
-	private ZonedDateTime creationTimestamp;
+	private ZonedDateTime createdTimestamp;
 	private Map<String, Object> location;
 	private Map<String, Object> createdBy;
-	private Map<String, Object> objectDetails;
+	private Map<String, Object> moreAttributes;
 
 	public ObjectBoundary() {
 	}
-	
+
 	@JsonIgnore
 	public String getId() {
 		return id;
@@ -64,12 +64,12 @@ public class ObjectBoundary {
 		this.active = active;
 	}
 
-	public ZonedDateTime getCreationTimestamp() {
-		return creationTimestamp;
+	public ZonedDateTime getCreatedTimestamp() {
+		return createdTimestamp;
 	}
 
-	public void setCreationTimestamp(ZonedDateTime creationTimestamp) {
-		this.creationTimestamp = creationTimestamp;
+	public void setCreatedTimestamp(ZonedDateTime createdTimestamp) {
+		this.createdTimestamp = createdTimestamp;
 	}
 
 	public Map<String, Object> getLocation() {
@@ -88,12 +88,12 @@ public class ObjectBoundary {
 		this.createdBy = createdBy;
 	}
 
-	public Map<String, Object> getObjectDetails() {
-		return objectDetails;
+	public Map<String, Object> getMoreAttributes() {
+		return moreAttributes;
 	}
 
-	public void setObjectDetails(Map<String, Object> objectDetails) {
-		this.objectDetails = objectDetails;
+	public void setMoreAttributes(Map<String, Object> moreAttributes) {
+		this.moreAttributes = moreAttributes;
 	}
 
 	@Override
@@ -104,10 +104,10 @@ public class ObjectBoundary {
 				+ ", type:" + type
 				+ ", alias:" + alias
 				+ ", active:" + active
-				+ ", creationTimestamp:" + creationTimestamp
+				+ ", createdTimestamp:" + createdTimestamp
 				+ ", location:" + location
 				+ ", createdBy:" + createdBy
-				+ ", objectDetails:" + objectDetails
+				+ ", moreAttributes:" + moreAttributes
 				+ "}";
 	}
 }

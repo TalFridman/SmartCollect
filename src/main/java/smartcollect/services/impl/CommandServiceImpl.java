@@ -49,12 +49,12 @@ public class CommandServiceImpl implements CommandService {
 		id.put("commandId", generatedCommandId);
 		id.put("systemID", this.systemID);
 
-		command.setId(id);
+		command.setCommandId(id);
 
 		String internalId = this.systemID + "#" + generatedCommandId;
 		command.setInternalId(internalId);
 
-		command.setInvocationTimestamp(ZonedDateTime.now());
+		command.setCreationTimestamp(ZonedDateTime.now());
 
 		CommandEntity entity = this.commandConverter.toEntity(command);
 		this.commandRepository.save(entity);

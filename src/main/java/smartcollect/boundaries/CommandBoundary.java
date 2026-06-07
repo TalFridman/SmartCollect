@@ -9,18 +9,18 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class CommandBoundary {
 	@Id
-	private String internalId; // key for RAM Map storage
+	private String internalId; // internal composite key, not exposed in JSON
 
-	private Map<String, Object> id;
+	private Map<String, Object> commandId;
 	private String command;
 	private Map<String, Object> targetObject;
-	private ZonedDateTime invocationTimestamp;
+	private ZonedDateTime creationTimestamp;
 	private Map<String, Object> invokedBy;
 	private Map<String, Object> commandAttributes;
 
 	public CommandBoundary() {
 	}
-	
+
 	@JsonIgnore
 	public String getInternalId() {
 		return internalId;
@@ -30,12 +30,12 @@ public class CommandBoundary {
 		this.internalId = internalId;
 	}
 
-	public Map<String, Object> getId() {
-		return id;
+	public Map<String, Object> getCommandId() {
+		return commandId;
 	}
 
-	public void setId(Map<String, Object> id) {
-		this.id = id;
+	public void setCommandId(Map<String, Object> commandId) {
+		this.commandId = commandId;
 	}
 
 	public String getCommand() {
@@ -54,12 +54,12 @@ public class CommandBoundary {
 		this.targetObject = targetObject;
 	}
 
-	public ZonedDateTime getInvocationTimestamp() {
-		return invocationTimestamp;
+	public ZonedDateTime getCreationTimestamp() {
+		return creationTimestamp;
 	}
 
-	public void setInvocationTimestamp(ZonedDateTime invocationTimestamp) {
-		this.invocationTimestamp = invocationTimestamp;
+	public void setCreationTimestamp(ZonedDateTime creationTimestamp) {
+		this.creationTimestamp = creationTimestamp;
 	}
 
 	public Map<String, Object> getInvokedBy() {
@@ -81,10 +81,10 @@ public class CommandBoundary {
 	@Override
 	public String toString() {
 		return "{"
-				+ "id:" + id
+				+ "commandId:" + commandId
 				+ ", command:" + command
 				+ ", targetObject:" + targetObject
-				+ ", invocationTimestamp:" + invocationTimestamp
+				+ ", creationTimestamp:" + creationTimestamp
 				+ ", invokedBy:" + invokedBy
 				+ ", commandAttributes:" + commandAttributes
 				+ "}";

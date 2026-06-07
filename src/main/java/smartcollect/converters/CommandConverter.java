@@ -16,12 +16,12 @@ public class CommandConverter {
 		CommandBoundary boundary = new CommandBoundary();
 
 		boundary.setInternalId(entity.getId());
-		boundary.setId(entity.getCommandId());
+		boundary.setCommandId(entity.getCommandId());
 		boundary.setCommand(entity.getCommand());
 		boundary.setTargetObject(entity.getTargetObject());
 
 		if (entity.getCreationTimestamp() != null) {
-			boundary.setInvocationTimestamp(
+			boundary.setCreationTimestamp(
 					ZonedDateTime.ofInstant(
 							entity.getCreationTimestamp().toInstant(),
 							ZoneId.systemDefault()
@@ -39,13 +39,13 @@ public class CommandConverter {
 		CommandEntity entity = new CommandEntity();
 
 		entity.setId(boundary.getInternalId());
-		entity.setCommandId(boundary.getId());
+		entity.setCommandId(boundary.getCommandId());
 		entity.setCommand(boundary.getCommand());
 		entity.setTargetObject(boundary.getTargetObject());
 
-		if (boundary.getInvocationTimestamp() != null) {
+		if (boundary.getCreationTimestamp() != null) {
 			entity.setCreationTimestamp(
-					Date.from(boundary.getInvocationTimestamp().toInstant())
+					Date.from(boundary.getCreationTimestamp().toInstant())
 			);
 		}
 
