@@ -69,6 +69,16 @@ public class UserServiceImpl implements UserService {
 		String internalId = this.systemID + "#" + user.getEmail();
 
 		if (this.userRepository.existsById(internalId)) {
+			Optional<UserEntity> existing = this.userRepository.findById(internalId);
+			if (existing.isPresent()) {
+				UserEntity ent = existing.get();
+				if (ent.getPassword() == null) {
+					ent.setPassword(user.getPassword());
+					this.userRepository.save(ent);
+					this.passwords.put(internalId, user.getPassword());
+					return this.userConverter.toBoundary(ent);
+				}
+			}
 			throw new BadRequestException("User already exists");
 		}
 
@@ -79,6 +89,7 @@ public class UserServiceImpl implements UserService {
 		entity.setRole(Role.valueOf(user.getRole()));
 		entity.setUsername(user.getUsername());
 		entity.setAvatar(user.getAvatar());
+		entity.setPassword(user.getPassword());
 
 		this.userRepository.save(entity);
 		this.passwords.put(internalId, user.getPassword());
@@ -109,6 +120,12 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String savedPassword = this.passwords.get(internalId);
+		if (savedPassword == null) {
+			savedPassword = user.get().getPassword();
+			if (savedPassword != null) {
+				this.passwords.put(internalId, savedPassword);
+			}
+		}
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
 			throw new BadRequestException("Wrong password");
@@ -144,6 +161,12 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String savedPassword = this.passwords.get(internalId);
+		if (savedPassword == null) {
+			savedPassword = existingUser.get().getPassword();
+			if (savedPassword != null) {
+				this.passwords.put(internalId, savedPassword);
+			}
+		}
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
 			throw new BadRequestException("Wrong password");
@@ -172,6 +195,7 @@ public class UserServiceImpl implements UserService {
 
 		if (update.getPassword() != null) {
 			validatePassword(update.getPassword());
+			entity.setPassword(update.getPassword());
 			this.passwords.put(internalId, update.getPassword());
 		}
 

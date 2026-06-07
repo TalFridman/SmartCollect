@@ -28,3 +28,6 @@ Thumbs.db
 
 .idea/
 out/
+
+# Frontend files
+src/main/resources/static/
