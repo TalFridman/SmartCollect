@@ -14,21 +14,29 @@ import smartcollect.converters.CommandConverter;
 import smartcollect.entities.CommandEntity;
 import smartcollect.errors.BadRequestException;
 import smartcollect.repositories.CommandRepository;
+import smartcollect.repositories.ObjectRepository;
+import smartcollect.repositories.UserRepository;
 import smartcollect.services.CommandService;
 
 @Service
 public class CommandServiceImpl implements CommandService {
 	private CommandRepository commandRepository;
 	private CommandConverter commandConverter;
+	private UserRepository userRepository;
+	private ObjectRepository objectRepository;
 	private String systemID;
 	private AtomicLong commandCounter;
 
 	public CommandServiceImpl(
 			CommandRepository commandRepository,
 			CommandConverter commandConverter,
+			UserRepository userRepository,
+			ObjectRepository objectRepository,
 			@Value("${spring.application.name}") String systemID) {
 		this.commandRepository = commandRepository;
 		this.commandConverter = commandConverter;
+		this.userRepository = userRepository;
+		this.objectRepository = objectRepository;
 		this.systemID = systemID;
 		this.commandCounter = new AtomicLong(1);
 	}
@@ -43,6 +51,45 @@ public class CommandServiceImpl implements CommandService {
 			throw new BadRequestException("Command name must not be null");
 		}
 
+		// Validate invokedBy structure
+		if (command.getInvokedBy() == null) {
+			throw new BadRequestException("invokedBy must not be null");
+		}
+
+		Map<String, Object> userIdMap = (Map<String, Object>) command.getInvokedBy().get("userId");
+		if (userIdMap == null) {
+			throw new BadRequestException("invokedBy.userId must not be null");
+		}
+
+		// Validate targetObject structure
+		if (command.getTargetObject() == null) {
+			throw new BadRequestException("targetObject must not be null");
+		}
+
+		Map<String, Object> objectIdMap = (Map<String, Object>) command.getTargetObject().get("objectId");
+		if (objectIdMap == null) {
+			throw new BadRequestException("targetObject.objectId must not be null");
+		}
+
+		// Build user internal ID and validate existence
+		String userSuperapp = (String) userIdMap.get("superapp");
+		String userEmail = (String) userIdMap.get("email");
+		String userInternalId = userSuperapp + "#" + userEmail;
+
+		if (!this.userRepository.existsById(userInternalId)) {
+			throw new BadRequestException("User " + userInternalId + " does not exist");
+		}
+
+		// Build object internal ID and validate existence
+		String objectSystemID = (String) objectIdMap.get("systemID");
+		String objectId = (String) objectIdMap.get("objectId");
+		String objectInternalId = objectSystemID + "#" + objectId;
+
+		if (!this.objectRepository.existsById(objectInternalId)) {
+			throw new BadRequestException("Object " + objectInternalId + " does not exist");
+		}
+
+		// Generate command ID and save
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();
 
 		Map<String, Object> id = new HashMap<>();

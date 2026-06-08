@@ -16,6 +16,7 @@ import smartcollect.entities.Role;
 import smartcollect.entities.UserEntity;
 import smartcollect.errors.BadRequestException;
 import smartcollect.errors.NotFoundException;
+import smartcollect.errors.UnauthorizedException;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.UserService;
 
@@ -128,7 +129,7 @@ public class UserServiceImpl implements UserService {
 		}
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
-			throw new BadRequestException("Wrong password");
+			throw new UnauthorizedException("Wrong password");
 		}
 
 		return this.userConverter.toBoundary(user.get());
@@ -169,17 +170,11 @@ public class UserServiceImpl implements UserService {
 		}
 
 		if (savedPassword == null || !savedPassword.equals(password)) {
-			throw new BadRequestException("Wrong password");
+			throw new UnauthorizedException("Wrong password");
 		}
 
 		UserEntity entity = existingUser.get();
 
-		/*
-		 * חסימת שינוי email או systemID:
-		 * לא משתמשים ב-update.getEmail()
-		 * לא יוצרים userId חדש
-		 * לא משנים את id
-		 */
 
 		if (update.getRole() != null) {
 			entity.setRole(Role.valueOf(update.getRole()));
