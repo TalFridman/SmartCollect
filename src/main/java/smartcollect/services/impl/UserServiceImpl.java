@@ -1,19 +1,16 @@
 package smartcollect.services.impl;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import smartcollect.boundaries.UserBoundary;
-import smartcollect.boundaries.UserWithPasswordBoundary;
 import smartcollect.converters.UserConverter;
-import smartcollect.entities.Role;
 import smartcollect.entities.UserEntity;
+import smartcollect.entities.UserRole;
 import smartcollect.errors.BadRequestException;
 import smartcollect.errors.NotFoundException;
 import smartcollect.errors.UnauthorizedException;
@@ -26,8 +23,6 @@ public class UserServiceImpl implements UserService {
 	private UserConverter userConverter;
 	private String systemID;
 
-	private Map<String, String> passwords;
-
 	public UserServiceImpl(
 			UserRepository userRepository,
 			UserConverter userConverter,
@@ -35,20 +30,15 @@ public class UserServiceImpl implements UserService {
 		this.userRepository = userRepository;
 		this.userConverter = userConverter;
 		this.systemID = systemID;
-		this.passwords = new ConcurrentHashMap<>();
 	}
 
 	@Override
-	public UserBoundary createUser(UserWithPasswordBoundary user) {
+	public UserBoundary createUser(UserBoundary user, String newPassword) {
 		if (user == null) {
 			throw new BadRequestException("User must not be null");
 		}
 
-		if (user.getEmail() == null) {
-			throw new BadRequestException("Email must not be null");
-		}
-
-		if (user.getPassword() == null) {
+		if (newPassword == null) {
 			throw new BadRequestException("Password must not be null");
 		}
 
@@ -64,42 +54,41 @@ public class UserServiceImpl implements UserService {
 			throw new BadRequestException("Avatar must not be null");
 		}
 
-		validateEmail(user.getEmail());
-		validatePassword(user.getPassword());
+		// Extract email from userId map
+		if (user.getUserId() == null) {
+			throw new BadRequestException("userId must not be null");
+		}
 
-		String internalId = this.systemID + "#" + user.getEmail();
+		String email = (String) user.getUserId().get("email");
+		if (email == null) {
+			throw new BadRequestException("Email must not be null");
+		}
+
+		validateEmail(email);
+		validatePassword(newPassword);
+
+		String internalId = this.systemID + "#" + email;
 
 		if (this.userRepository.existsById(internalId)) {
-			Optional<UserEntity> existing = this.userRepository.findById(internalId);
-			if (existing.isPresent()) {
-				UserEntity ent = existing.get();
-				if (ent.getPassword() == null) {
-					ent.setPassword(user.getPassword());
-					this.userRepository.save(ent);
-					this.passwords.put(internalId, user.getPassword());
-					return this.userConverter.toBoundary(ent);
-				}
-			}
 			throw new BadRequestException("User already exists");
 		}
 
 		UserEntity entity = new UserEntity();
 		entity.setId(internalId);
 		entity.setSystemID(this.systemID);
-		entity.setEmail(user.getEmail());
-		entity.setRole(Role.valueOf(user.getRole()));
+		entity.setEmail(email);
+		entity.setRole(UserRole.valueOf(user.getRole()));
 		entity.setUsername(user.getUsername());
 		entity.setAvatar(user.getAvatar());
-		entity.setPassword(user.getPassword());
+		entity.setPassword(newPassword);
 
 		this.userRepository.save(entity);
-		this.passwords.put(internalId, user.getPassword());
 
 		return this.userConverter.toBoundary(entity);
 	}
 
 	@Override
-	public UserBoundary login(String systemID, String userEmail, String password) {
+	public Optional<UserBoundary> loginUser(String systemID, String userEmail, String password) {
 		if (systemID == null) {
 			throw new BadRequestException("SystemID must not be null");
 		}
@@ -120,23 +109,15 @@ public class UserServiceImpl implements UserService {
 			throw new NotFoundException("User does not exist");
 		}
 
-		String savedPassword = this.passwords.get(internalId);
-		if (savedPassword == null) {
-			savedPassword = user.get().getPassword();
-			if (savedPassword != null) {
-				this.passwords.put(internalId, savedPassword);
-			}
-		}
-
-		if (savedPassword == null || !savedPassword.equals(password)) {
+		if (!password.equals(user.get().getPassword())) {
 			throw new UnauthorizedException("Wrong password");
 		}
 
-		return this.userConverter.toBoundary(user.get());
+		return Optional.of(this.userConverter.toBoundary(user.get()));
 	}
 
 	@Override
-	public void updateUser(String systemID, String userEmail, String password, UserWithPasswordBoundary update) {
+	public void updateUser(String systemID, String userEmail, String existingPassword, UserBoundary update, String updatedPassword) {
 		if (systemID == null) {
 			throw new BadRequestException("SystemID must not be null");
 		}
@@ -145,7 +126,7 @@ public class UserServiceImpl implements UserService {
 			throw new BadRequestException("User email must not be null");
 		}
 
-		if (password == null) {
+		if (existingPassword == null) {
 			throw new BadRequestException("Password must not be null");
 		}
 
@@ -161,23 +142,21 @@ public class UserServiceImpl implements UserService {
 			throw new NotFoundException("User does not exist");
 		}
 
-		String savedPassword = this.passwords.get(internalId);
-		if (savedPassword == null) {
-			savedPassword = existingUser.get().getPassword();
-			if (savedPassword != null) {
-				this.passwords.put(internalId, savedPassword);
-			}
-		}
+		UserEntity entity = existingUser.get();
 
-		if (savedPassword == null || !savedPassword.equals(password)) {
+		if (!existingPassword.equals(entity.getPassword())) {
 			throw new UnauthorizedException("Wrong password");
 		}
 
-		UserEntity entity = existingUser.get();
-
+		/*
+		 * חסימת שינוי email או systemID:
+		 * לא משתמשים ב-update.getUserId()
+		 * לא יוצרים userId חדש
+		 * לא משנים את id
+		 */
 
 		if (update.getRole() != null) {
-			entity.setRole(Role.valueOf(update.getRole()));
+			entity.setRole(UserRole.valueOf(update.getRole()));
 		}
 
 		if (update.getUsername() != null) {
@@ -188,17 +167,16 @@ public class UserServiceImpl implements UserService {
 			entity.setAvatar(update.getAvatar());
 		}
 
-		if (update.getPassword() != null) {
-			validatePassword(update.getPassword());
-			entity.setPassword(update.getPassword());
-			this.passwords.put(internalId, update.getPassword());
+		if (updatedPassword != null) {
+			validatePassword(updatedPassword);
+			entity.setPassword(updatedPassword);
 		}
 
 		this.userRepository.save(entity);
 	}
 
 	@Override
-	public Iterable<UserBoundary> getAllUsers() {
+	public List<UserBoundary> getAllUsers() {
 		return StreamSupport
 				.stream(this.userRepository.findAll().spliterator(), false)
 				.map(this.userConverter::toBoundary)
@@ -208,7 +186,6 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public void deleteAllUsers() {
 		this.userRepository.deleteAll();
-		this.passwords.clear();
 	}
 
 	private void validateEmail(String email) {

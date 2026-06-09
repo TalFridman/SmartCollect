@@ -1,5 +1,7 @@
 package smartcollect.controllers;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -20,10 +22,10 @@ public class CommandController {
 	}
 
 	@PostMapping
-	public Object[] invokeCommand(
+	public List<Object> invokeCommand(
 			@RequestHeader("API-Version") String apiVersion,
 			@RequestBody CommandBoundary command) {
-		
+
 		return this.commandService.invokeCommand(command);
 	}
 }

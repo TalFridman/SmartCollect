@@ -1,6 +1,8 @@
 package smartcollect.entities;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.annotation.Id;
@@ -23,6 +25,7 @@ public class ObjectEntity {
 	private Map<String, Object> objectId;
 	private Map<String, Object> createdBy;
 	private Date creationTimestamp;
+	private List<String> children = new ArrayList<>();
 
 	// --- Getters & Setters ---
 	public String getId() {
@@ -95,5 +98,13 @@ public class ObjectEntity {
 
 	public void setCreationTimestamp(Date creationTimestamp) {
 		this.creationTimestamp = creationTimestamp;
+	}
+
+	public List<String> getChildren() {
+		return children;
+	}
+
+	public void setChildren(List<String> children) {
+		this.children = children;
 	}
 }

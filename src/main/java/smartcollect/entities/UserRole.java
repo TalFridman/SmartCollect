@@ -1,6 +1,6 @@
 package smartcollect.entities;
 
-public enum Role {
+public enum UserRole {
 	ADMIN,
 	OPERATOR,
 	END_USER

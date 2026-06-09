@@ -2,6 +2,7 @@ package smartcollect.services.impl;
 
 import java.time.ZonedDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.StreamSupport;
@@ -42,7 +43,7 @@ public class CommandServiceImpl implements CommandService {
 	}
 
 	@Override
-	public Object[] invokeCommand(CommandBoundary command) {
+	public List<Object> invokeCommand(CommandBoundary command) {
 		if (command == null) {
 			throw new BadRequestException("Command must not be null");
 		}
@@ -106,11 +107,11 @@ public class CommandServiceImpl implements CommandService {
 		CommandEntity entity = this.commandConverter.toEntity(command);
 		this.commandRepository.save(entity);
 
-		return new Object[] { command };
+		return List.of(command);
 	}
 
 	@Override
-	public Iterable<CommandBoundary> getAllCommands() {
+	public List<CommandBoundary> getAllCommandsHistory() {
 		return StreamSupport
 				.stream(this.commandRepository.findAll().spliterator(), false)
 				.map(this.commandConverter::toBoundary)

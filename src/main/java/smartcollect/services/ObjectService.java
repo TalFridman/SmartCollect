@@ -1,11 +1,17 @@
 package smartcollect.services;
 
+import java.util.List;
+import java.util.Optional;
+
 import smartcollect.boundaries.ObjectBoundary;
 
 public interface ObjectService {
 	ObjectBoundary createObject(ObjectBoundary object);
-	ObjectBoundary getObject(String systemID, String objectId);
 	void updateObject(String systemID, String objectId, ObjectBoundary update);
-	Iterable<ObjectBoundary> getAllObjects();
+	Optional<ObjectBoundary> getSpecificObject(String systemID, String objectId);
+	List<ObjectBoundary> getAllObjects();
 	void deleteAllObjects();
+	void bindObjects(String parentSystemID, String parentObjectId, String childSystemID, String childObjectId);
+	List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId);
+	List<ObjectBoundary> getParents(String childSystemID, String childObjectId);
 }

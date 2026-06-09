@@ -2,6 +2,7 @@ package smartcollect.services.impl;
 
 import java.time.ZonedDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,9 +21,6 @@ import smartcollect.errors.NotFoundException;
 import smartcollect.repositories.ObjectRepository;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.ObjectService;
-
-
-
 
 @Service
 public class ObjectServiceImpl implements ObjectService {
@@ -71,7 +69,7 @@ public class ObjectServiceImpl implements ObjectService {
 		// 1. Verify the creating user exists in the database (MongoDB)
 		String userSuperapp = (String) userIdMap.get("superapp");
 		String userEmail = (String) userIdMap.get("email");
-		String userInternalId = userSuperapp + "#" + userEmail; 
+		String userInternalId = userSuperapp + "#" + userEmail;
 
 		if (!this.userRepository.existsById(userInternalId)) {
 			throw new NotFoundException("User with ID " + userInternalId + " does not exist. Cannot create object.");
@@ -88,7 +86,7 @@ public class ObjectServiceImpl implements ObjectService {
 		// Update the Boundary with server-generated data
 		object.setId(internalId);
 		object.setObjectId(objectIdMap);
-		object.setCreatedTimestamp(ZonedDateTime.now()); // יצירת תאריך אוטומטי בשרת
+		object.setCreatedTimestamp(ZonedDateTime.now());
 
 		if (object.getMoreAttributes() == null) {
 			object.setMoreAttributes(new HashMap<>());
@@ -107,7 +105,7 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public ObjectBoundary getObject(String systemID, String objectId) {
+	public Optional<ObjectBoundary> getSpecificObject(String systemID, String objectId) {
 		if (systemID == null) {
 			throw new BadRequestException("SystemID must not be null");
 		}
@@ -117,14 +115,8 @@ public class ObjectServiceImpl implements ObjectService {
 
 		String internalId = systemID + "#" + objectId;
 
-		// The Repository returns an Entity; we extract it and convert it to a Boundary
-		Optional<ObjectEntity> entityOptional = this.objectRepository.findById(internalId);
-
-		if (entityOptional.isEmpty()) {
-			throw new NotFoundException("Object does not exist");
-		}
-
-		return this.objectConverter.toBoundary(entityOptional.get());
+		return this.objectRepository.findById(internalId)
+				.map(this.objectConverter::toBoundary);
 	}
 
 	@Override
@@ -180,17 +172,79 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Iterable<ObjectBoundary> getAllObjects() {
+	public List<ObjectBoundary> getAllObjects() {
 		return this.objectRepository.findAll()
 				.stream()
 				.map(this.objectConverter::toBoundary)
 				.peek(this.logger::trace)
-				.toList();		
+				.toList();
 	}
 
 	@Override
 	@Transactional(readOnly = false)
 	public void deleteAllObjects() {
 		this.objectRepository.deleteAll();
+	}
+
+	@Override
+	@Transactional(readOnly = false)
+	public void bindObjects(String parentSystemID, String parentObjectId, String childSystemID, String childObjectId) {
+		if (parentSystemID == null || parentObjectId == null) {
+			throw new BadRequestException("Parent systemID and objectId must not be null");
+		}
+		if (childSystemID == null || childObjectId == null) {
+			throw new BadRequestException("Child systemID and objectId must not be null");
+		}
+
+		String parentInternalId = parentSystemID + "#" + parentObjectId;
+		String childInternalId = childSystemID + "#" + childObjectId;
+
+		ObjectEntity parent = this.objectRepository.findById(parentInternalId)
+				.orElseThrow(() -> new NotFoundException("Parent object does not exist"));
+
+		if (!this.objectRepository.existsById(childInternalId)) {
+			throw new NotFoundException("Child object does not exist");
+		}
+
+		if (!parent.getChildren().contains(childInternalId)) {
+			parent.getChildren().add(childInternalId);
+			this.objectRepository.save(parent);
+		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId) {
+		if (parentSystemID == null || parentObjectId == null) {
+			throw new BadRequestException("Parent systemID and objectId must not be null");
+		}
+
+		String parentInternalId = parentSystemID + "#" + parentObjectId;
+
+		ObjectEntity parent = this.objectRepository.findById(parentInternalId)
+				.orElseThrow(() -> new NotFoundException("Parent object does not exist"));
+
+		return parent.getChildren()
+				.stream()
+				.map(childId -> this.objectRepository.findById(childId))
+				.filter(Optional::isPresent)
+				.map(Optional::get)
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> getParents(String childSystemID, String childObjectId) {
+		if (childSystemID == null || childObjectId == null) {
+			throw new BadRequestException("Child systemID and objectId must not be null");
+		}
+
+		String childInternalId = childSystemID + "#" + childObjectId;
+
+		return this.objectRepository.findByChildrenContaining(childInternalId)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
 	}
 }

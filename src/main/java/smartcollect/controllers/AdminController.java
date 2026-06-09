@@ -1,5 +1,7 @@
 package smartcollect.controllers;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -52,16 +54,16 @@ public class AdminController {
 	}
 
 	@GetMapping("/users")
-	public Iterable<UserBoundary> exportAllUsers(
+	public List<UserBoundary> exportAllUsers(
 			@RequestHeader("API-Version") String apiVersion) {
-		
+
 		return this.userService.getAllUsers();
 	}
 
 	@GetMapping("/commands")
-	public Iterable<CommandBoundary> exportAllCommands(
+	public List<CommandBoundary> exportAllCommands(
 			@RequestHeader("API-Version") String apiVersion) {
-		
-		return this.commandService.getAllCommands();
+
+		return this.commandService.getAllCommandsHistory();
 	}
 }

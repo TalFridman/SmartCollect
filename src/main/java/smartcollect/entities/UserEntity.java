@@ -11,7 +11,7 @@ public class UserEntity {
 
 	private String systemID;
 	private String email;
-	private Role role;
+	private UserRole role;
 	private String username;
 	private String avatar;
 
@@ -42,11 +42,11 @@ public class UserEntity {
 		this.email = email;
 	}
 
-	public Role getRole() {
+	public UserRole getRole() {
 		return role;
 	}
 
-	public void setRole(Role role) {
+	public void setRole(UserRole role) {
 		this.role = role;
 	}
 

@@ -6,8 +6,8 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import smartcollect.boundaries.UserBoundary;
-import smartcollect.entities.Role;
 import smartcollect.entities.UserEntity;
+import smartcollect.entities.UserRole;
 
 @Component
 public class UserConverter {
@@ -43,7 +43,7 @@ public class UserConverter {
 		}
 
 		if (boundary.getRole() != null) {
-			entity.setRole(Role.valueOf(boundary.getRole()));
+			entity.setRole(UserRole.valueOf(boundary.getRole()));
 		}
 
 		entity.setUsername(boundary.getUsername());

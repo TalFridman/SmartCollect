@@ -1,9 +1,11 @@
 package smartcollect.services;
 
+import java.util.List;
+
 import smartcollect.boundaries.CommandBoundary;
 
 public interface CommandService {
-	Object[] invokeCommand(CommandBoundary command);
-	Iterable<CommandBoundary> getAllCommands();
+	List<Object> invokeCommand(CommandBoundary command);
+	List<CommandBoundary> getAllCommandsHistory();
 	void deleteAllCommands();
 }

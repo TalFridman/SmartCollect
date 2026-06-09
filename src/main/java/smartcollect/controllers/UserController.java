@@ -1,5 +1,8 @@
 package smartcollect.controllers;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,12 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import smartcollect.boundaries.UserBoundary;
 import smartcollect.boundaries.UserWithPasswordBoundary;
+import smartcollect.errors.NotFoundException;
 import smartcollect.services.UserService;
 
 @RestController
 @RequestMapping("/ambient-invisible-intelligence/users")
 public class UserController {
-	
+
 	private UserService userService;
 
 	public UserController(UserService userService) {
@@ -28,8 +32,17 @@ public class UserController {
 	public UserBoundary createUser(
 			@RequestHeader("API-Version") String apiVersion,
 			@RequestBody UserWithPasswordBoundary user) {
-		
-		return this.userService.createUser(user);
+
+		// Build a UserBoundary from the incoming UserWithPasswordBoundary
+		UserBoundary boundary = new UserBoundary();
+		Map<String, Object> userId = new HashMap<>();
+		userId.put("email", user.getEmail());
+		boundary.setUserId(userId);
+		boundary.setRole(user.getRole());
+		boundary.setUsername(user.getUsername());
+		boundary.setAvatar(user.getAvatar());
+
+		return this.userService.createUser(boundary, user.getPassword());
 	}
 
 	@GetMapping("/login/{systemID}/{userEmail}")
@@ -38,8 +51,9 @@ public class UserController {
 			@PathVariable("systemID") String systemID,
 			@PathVariable("userEmail") String userEmail,
 			@RequestParam("password") String password) {
-		
-		return this.userService.login(systemID, userEmail, password);
+
+		return this.userService.loginUser(systemID, userEmail, password)
+				.orElseThrow(() -> new NotFoundException("User does not exist"));
 	}
 
 	@PutMapping("/{systemID}/{userEmail}")
@@ -49,7 +63,13 @@ public class UserController {
 			@PathVariable("userEmail") String userEmail,
 			@RequestParam("password") String password,
 			@RequestBody UserWithPasswordBoundary update) {
-		
-		this.userService.updateUser(systemID, userEmail, password, update);
+
+		// Build a UserBoundary from the incoming UserWithPasswordBoundary
+		UserBoundary boundary = new UserBoundary();
+		boundary.setRole(update.getRole());
+		boundary.setUsername(update.getUsername());
+		boundary.setAvatar(update.getAvatar());
+
+		this.userService.updateUser(systemID, userEmail, password, boundary, update.getPassword());
 	}
 }
