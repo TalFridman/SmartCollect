@@ -1,7 +1,7 @@
 {
   "UserBoundary": {
     "userId": {
-      "superapp": "2026b.tal.fridman",
+      "systemID": "2026b.tal.fridman",
       "email": "user@example.com"
     },
     "role": "OPERATOR",
@@ -17,7 +17,7 @@
   },
   "ObjectBoundary": {
     "objectId": {
-      "superapp": "2026b.tal.fridman",
+      "systemID": "2026b.tal.fridman",
       "id": "uuid-string-here"
     },
     "type": "BIN | TRUCK | ROUTE",
@@ -80,15 +80,14 @@
   },
   "CommandBoundary": {
     "commandId": {
-      "superapp": "2026b.tal.fridman",
-      "miniapp": "smartcollect",
-      "id": "command-uuid"
+      "systemID": "2026b.tal.fridman",
+      "commandId": "command-uuid"
     },
     "command": "commandName",
     "targetObject": {
       "objectId": {
-        "superapp": "2026b.tal.fridman",
-        "id": "target-object-uuid"
+        "systemID": "2026b.tal.fridman",
+        "objectId": "target-object-uuid"
       }
     },
     "creationTimestamp": "2026-06-08T11:03:53.000Z",
