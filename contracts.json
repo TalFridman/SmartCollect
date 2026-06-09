@@ -72,6 +72,12 @@
       "approvedAt": null
     }
   },
+  "ObjectChildIdBoundary": {
+    "childId": {
+      "systemID": "2026b.tal.fridman",
+      "objectId": "uuid-string-here"
+    }
+  },
   "CommandBoundary": {
     "commandId": {
       "superapp": "2026b.tal.fridman",

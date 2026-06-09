@@ -131,7 +131,61 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
 }
 ```
 
-Object types and their `moreAttributes` fields are documented in `contracts.json` and `contracts.txt`.
+**BIN** `moreAttributes`:
+```json
+{
+  "fillLevel": 0,
+  "binType": "general",
+  "capacity": 1100,
+  "address": "123 Main St",
+  "lastCollected": null,
+  "status": "active",
+  "errorStatus": null
+}
+```
+`binType`: `general` · `plastic` · `paper` · `glass`  
+`errorStatus`: `null` · `damaged` · `blocked` · `missed`
+
+**TRUCK** `moreAttributes`:
+```json
+{
+  "plateNumber": "12-345-67",
+  "driverEmail": null,
+  "driverName": null,
+  "status": "available",
+  "currentRouteId": null,
+  "collectedCount": 0,
+  "totalCapacity": 8000,
+  "currentLoad": 0
+}
+```
+
+**ROUTE** `moreAttributes`:
+```json
+{
+  "assignedTruckId": "truck-uuid",
+  "assignedDriverEmail": "driver@example.com",
+  "assignedDriverName": "Driver Name",
+  "status": "planned",
+  "binIds": ["bin-uuid-1", "bin-uuid-2"],
+  "completedBinIds": [],
+  "scheduledDate": "2026-06-08",
+  "startedAt": null,
+  "completedAt": null,
+  "approvedAt": null
+}
+```
+`status`: `planned` · `in_progress` · `returning` · `completed` · `cancelled`
+
+### ObjectChildIdBoundary (request — bind child to parent)
+```json
+{
+  "childId": {
+    "systemID": "2026b.tal.fridman",
+    "objectId": "<uuid>"
+  }
+}
+```
 
 ### CommandBoundary
 ```json

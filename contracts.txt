@@ -117,7 +117,19 @@ All entities (Bins, Trucks, Routes) are stored as instances of ObjectBoundary.
 * Note: status can be "planned", "in_progress", "returning", "completed", "cancelled".
 
 --------------------------------------------------------------------------------
-7. Mini-App Command Contract (CommandBoundary)
+7. Object Child Binding Contract (ObjectChildIdBoundary)
+--------------------------------------------------------------------------------
+Used when binding a child object to a parent (PUT /.../children).
+
+{
+  "childId": {
+    "systemID": "2026b.tal.fridman",
+    "objectId": "uuid-string-here"
+  }
+}
+
+--------------------------------------------------------------------------------
+8. Mini-App Command Contract (CommandBoundary)
 --------------------------------------------------------------------------------
 Used to invoke actions on the system (POST /superapp/miniapp/smartcollect).
 
