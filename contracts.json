@@ -68,7 +68,8 @@
       "completedBinIds": [],
       "scheduledDate": "2026-06-08",
       "startedAt": null,
-      "completedAt": null
+      "completedAt": null,
+      "approvedAt": null
     }
   },
   "CommandBoundary": {

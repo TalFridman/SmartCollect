@@ -110,10 +110,11 @@ All entities (Bins, Trucks, Routes) are stored as instances of ObjectBoundary.
   "completedBinIds": [],
   "scheduledDate": "2026-06-08",
   "startedAt": null,
-  "completedAt": null
+  "completedAt": null,
+  "approvedAt": null
 }
 
-* Note: status can be "planned", "active", "completed".
+* Note: status can be "planned", "in_progress", "returning", "completed", "cancelled".
 
 --------------------------------------------------------------------------------
 7. Mini-App Command Contract (CommandBoundary)
