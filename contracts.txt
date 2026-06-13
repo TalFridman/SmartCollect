@@ -78,7 +78,7 @@ All entities (Bins, Trucks, Routes) are stored as instances of ObjectBoundary.
   "errorStatus": null
 }
 
-* Note: binType can be "general", "plastic", "paper", "glass", etc.
+* Note: binType is one of "general", "plastic", "paper", "glass", "organic".
 * Note: errorStatus can be null, "damaged", "blocked", "missed", etc.
 
 --------------------------------------------------------------------------------

@@ -143,7 +143,7 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
   "errorStatus": null
 }
 ```
-`binType`: `general` · `plastic` · `paper` · `glass`  
+`binType`: `general` · `plastic` · `paper` · `glass` · `organic`  
 `errorStatus`: `null` · `damaged` · `blocked` · `missed`
 
 **TRUCK** `moreAttributes`:
