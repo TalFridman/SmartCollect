@@ -43,7 +43,7 @@ public class CommandServiceImpl implements CommandService {
 	}
 
 	@Override
-	public List<Object> invokeCommand(CommandBoundary command) {
+	public List<Object> invokeCommand(CommandBoundary command, String userPassword) {
 		if (command == null) {
 			throw new BadRequestException("Command must not be null");
 		}
@@ -111,7 +111,8 @@ public class CommandServiceImpl implements CommandService {
 	}
 
 	@Override
-	public List<CommandBoundary> getAllCommandsHistory() {
+	public List<CommandBoundary> getAllCommandsHistory(String userSystemID, String userEmail,
+            String userPassword, int size, int page) {
 		return StreamSupport
 				.stream(this.commandRepository.findAll().spliterator(), false)
 				.map(this.commandConverter::toBoundary)
@@ -119,7 +120,7 @@ public class CommandServiceImpl implements CommandService {
 	}
 
 	@Override
-	public void deleteAllCommands() {
+	public void deleteAllCommands(String userSystemID, String userEmail, String userPassword) {
 		this.commandRepository.deleteAll();
 	}
 }

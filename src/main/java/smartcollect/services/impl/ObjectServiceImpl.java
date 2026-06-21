@@ -43,7 +43,7 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = false)
-	public ObjectBoundary createObject(ObjectBoundary object) {
+	public ObjectBoundary createObject(ObjectBoundary object, String userPassword) {
 		if (object == null) {
 			throw new BadRequestException("Object must not be null");
 		}
@@ -105,7 +105,8 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Optional<ObjectBoundary> getSpecificObject(String systemID, String objectId) {
+	public Optional<ObjectBoundary> getSpecificObject(String systemID, String objectId,
+            String userSystemID, String userEmail, String userPassword) {
 		if (systemID == null) {
 			throw new BadRequestException("SystemID must not be null");
 		}
@@ -121,7 +122,8 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = false)
-	public void updateObject(String systemID, String objectId, ObjectBoundary update) {
+	public void updateObject(String systemID, String objectId, ObjectBoundary update,
+            String userSystemID, String userEmail, String userPassword) {
 		if (systemID == null) {
 			throw new BadRequestException("SystemID must not be null");
 		}
@@ -172,7 +174,8 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ObjectBoundary> getAllObjects() {
+	public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail,
+            String userPassword, int size, int page) {
 		return this.objectRepository.findAll()
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -182,13 +185,15 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = false)
-	public void deleteAllObjects() {
+	public void deleteAllObjects(String userSystemID, String userEmail, String userPassword){
 		this.objectRepository.deleteAll();
 	}
 
 	@Override
 	@Transactional(readOnly = false)
-	public void bindObjects(String parentSystemID, String parentObjectId, String childSystemID, String childObjectId) {
+	public void bindObjects(String parentSystemID, String parentObjectId,
+            String childSystemID, String childObjectId,
+            String userSystemID, String userEmail, String userPassword) {
 		if (parentSystemID == null || parentObjectId == null) {
 			throw new BadRequestException("Parent systemID and objectId must not be null");
 		}
@@ -214,7 +219,9 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId) {
+	public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId,
+            String userSystemID, String userEmail, String userPassword,
+            int size, int page) {
 		if (parentSystemID == null || parentObjectId == null) {
 			throw new BadRequestException("Parent systemID and objectId must not be null");
 		}
@@ -235,7 +242,9 @@ public class ObjectServiceImpl implements ObjectService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ObjectBoundary> getParents(String childSystemID, String childObjectId) {
+	public List<ObjectBoundary> getParents(String childSystemID, String childObjectId,
+            String userSystemID, String userEmail, String userPassword,
+            int size, int page) {
 		if (childSystemID == null || childObjectId == null) {
 			throw new BadRequestException("Child systemID and objectId must not be null");
 		}

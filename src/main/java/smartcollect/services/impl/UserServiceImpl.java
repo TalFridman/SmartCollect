@@ -176,7 +176,8 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public List<UserBoundary> getAllUsers() {
+	public List<UserBoundary> getAllUsers(String userSystemID, String userEmail,
+            String userPassword, int size, int page) {
 		return StreamSupport
 				.stream(this.userRepository.findAll().spliterator(), false)
 				.map(this.userConverter::toBoundary)
@@ -184,7 +185,7 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public void deleteAllUsers() {
+	public void deleteAllUsers(String userSystemID, String userEmail, String userPassword) {
 		this.userRepository.deleteAll();
 	}
 

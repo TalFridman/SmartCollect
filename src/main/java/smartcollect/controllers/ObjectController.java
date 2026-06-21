@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import smartcollect.boundaries.ObjectBoundary;
@@ -28,66 +28,80 @@ public class ObjectController {
 
 	@PostMapping
 	public ObjectBoundary createObject(
-			@RequestHeader("API-Version") String apiVersion,
-			@RequestBody ObjectBoundary object) {
-
-		return this.objectService.createObject(object);
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestBody ObjectBoundary object) {
+	    return this.objectService.createObject(object, userPassword);
 	}
 
 	@PutMapping("/{systemID}/{objectId}")
 	public void updateObject(
-			@RequestHeader("API-Version") String apiVersion,
-			@PathVariable("systemID") String systemID,
-			@PathVariable("objectId") String objectId,
-			@RequestBody ObjectBoundary update) {
-
-		this.objectService.updateObject(systemID, objectId, update);
+	        @PathVariable("systemID") String systemID,
+	        @PathVariable("objectId") String objectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestBody ObjectBoundary update) {
+	    this.objectService.updateObject(systemID, objectId, update, userSystemID, userEmail, userPassword);
 	}
 
 	@GetMapping("/{systemID}/{objectId}")
 	public ObjectBoundary getObject(
-			@RequestHeader("API-Version") String apiVersion,
-			@PathVariable("systemID") String systemID,
-			@PathVariable("objectId") String objectId) {
-
-		return this.objectService.getSpecificObject(systemID, objectId)
-				.orElseThrow(() -> new NotFoundException("Object does not exist"));
+	        @PathVariable("systemID") String systemID,
+	        @PathVariable("objectId") String objectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    return this.objectService.getSpecificObject(systemID, objectId, userSystemID, userEmail, userPassword)
+	            .orElseThrow(() -> new NotFoundException("Object does not exist"));
 	}
 
 	@GetMapping
 	public List<ObjectBoundary> getAllObjects(
-			@RequestHeader("API-Version") String apiVersion) {
-
-		return this.objectService.getAllObjects();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.getAllObjects(userSystemID, userEmail, userPassword, size, page);
 	}
 
 	@PutMapping("/{parentSystemID}/{parentObjectId}/children")
 	public void bindObjects(
-			@RequestHeader("API-Version") String apiVersion,
-			@PathVariable("parentSystemID") String parentSystemID,
-			@PathVariable("parentObjectId") String parentObjectId,
-			@RequestBody ObjectChildIdBoundary child) {
-
-		String childSystemID = (String) child.getChildId().get("systemID");
-		String childObjectId = (String) child.getChildId().get("objectId");
-		this.objectService.bindObjects(parentSystemID, parentObjectId, childSystemID, childObjectId);
+	        @PathVariable("parentSystemID") String parentSystemID,
+	        @PathVariable("parentObjectId") String parentObjectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestBody ObjectChildIdBoundary child) {
+	    String childSystemID = (String) child.getChildId().get("systemID");
+	    String childObjectId = (String) child.getChildId().get("objectId");
+	    this.objectService.bindObjects(parentSystemID, parentObjectId, childSystemID, childObjectId,
+	            userSystemID, userEmail, userPassword);
 	}
 
 	@GetMapping("/{parentSystemID}/{parentObjectId}/children")
 	public List<ObjectBoundary> getChildren(
-			@RequestHeader("API-Version") String apiVersion,
-			@PathVariable("parentSystemID") String parentSystemID,
-			@PathVariable("parentObjectId") String parentObjectId) {
-
-		return this.objectService.getChildren(parentSystemID, parentObjectId);
+	        @PathVariable("parentSystemID") String parentSystemID,
+	        @PathVariable("parentObjectId") String parentObjectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.getChildren(parentSystemID, parentObjectId,
+	            userSystemID, userEmail, userPassword, size, page);
 	}
 
 	@GetMapping("/{childSystemID}/{childObjectId}/parents")
 	public List<ObjectBoundary> getParents(
-			@RequestHeader("API-Version") String apiVersion,
-			@PathVariable("childSystemID") String childSystemID,
-			@PathVariable("childObjectId") String childObjectId) {
-
-		return this.objectService.getParents(childSystemID, childObjectId);
+	        @PathVariable("childSystemID") String childSystemID,
+	        @PathVariable("childObjectId") String childObjectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.getParents(childSystemID, childObjectId,
+	            userSystemID, userEmail, userPassword, size, page);
 	}
 }

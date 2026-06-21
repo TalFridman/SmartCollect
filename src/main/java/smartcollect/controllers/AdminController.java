@@ -4,8 +4,8 @@ import java.util.List;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import smartcollect.boundaries.CommandBoundary;
@@ -34,36 +34,45 @@ public class AdminController {
 
 	@DeleteMapping("/users")
 	public void deleteAllUsers(
-			@RequestHeader("API-Version") String apiVersion) {
-		
-		this.userService.deleteAllUsers();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    this.userService.deleteAllUsers(userSystemID, userEmail, userPassword);
 	}
 
 	@DeleteMapping("/objects")
 	public void deleteAllObjects(
-			@RequestHeader("API-Version") String apiVersion) {
-		
-		this.objectService.deleteAllObjects();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    this.objectService.deleteAllObjects(userSystemID, userEmail, userPassword);
 	}
 
 	@DeleteMapping("/commands")
 	public void deleteAllCommands(
-			@RequestHeader("API-Version") String apiVersion) {
-		
-		this.commandService.deleteAllCommands();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    this.commandService.deleteAllCommands(userSystemID, userEmail, userPassword);
 	}
 
 	@GetMapping("/users")
 	public List<UserBoundary> exportAllUsers(
-			@RequestHeader("API-Version") String apiVersion) {
-
-		return this.userService.getAllUsers();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page);
 	}
 
 	@GetMapping("/commands")
 	public List<CommandBoundary> exportAllCommands(
-			@RequestHeader("API-Version") String apiVersion) {
-
-		return this.commandService.getAllCommandsHistory();
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword, size, page);
 	}
 }

@@ -9,6 +9,8 @@ public interface UserService {
 	UserBoundary createUser(UserBoundary user, String newPassword);
 	Optional<UserBoundary> loginUser(String systemID, String userEmail, String password);
 	void updateUser(String systemID, String userEmail, String existingPassword, UserBoundary update, String updatedPassword);
-	List<UserBoundary> getAllUsers();
-	void deleteAllUsers();
+	List<UserBoundary> getAllUsers(String userSystemID, String userEmail,
+            String userPassword, int size, int page);
+
+	void deleteAllUsers(String userSystemID, String userEmail, String userPassword);
 }
