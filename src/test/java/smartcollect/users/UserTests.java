@@ -105,4 +105,30 @@ class UserTests {
 				.extracting(UserBoundary::getUsername)
 				.isEqualTo("UpdatedName");
 	}
+	
+	@Test
+	public void testCreateUserWithBlankUsernameFails() throws Exception {
+		UserWithPasswordBoundary user = new UserWithPasswordBoundary(
+				"blankusername@example.com", "Passw0rd!", "END_USER", "   ", "avatar.png");
+
+		try {
+			this.userApi.createUser(user);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testCreateUserWithBlankAvatarFails() throws Exception {
+		UserWithPasswordBoundary user = new UserWithPasswordBoundary(
+				"blankavatar@example.com", "Passw0rd!", "END_USER", "User", "   ");
+
+		try {
+			this.userApi.createUser(user);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
 }

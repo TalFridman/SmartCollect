@@ -80,6 +80,7 @@ class ObjectTests {
 		ObjectBoundary obj = new ObjectBoundary();
 		obj.setType(type);
 		obj.setAlias(alias);
+		obj.setStatus("ACTIVE");
 		obj.setActive(true);
 		obj.setCreatedBy(createdBy);
 		obj.setMoreAttributes(Collections.singletonMap("info", "test"));
@@ -164,4 +165,58 @@ class ObjectTests {
 				.usingRecursiveFieldByFieldElementComparator(this.config)
 				.containsExactly(child);
 	}
+	
+	
+	
+	@Test
+	public void testCreateObjectWithBlankAliasFails() throws Exception {
+		ObjectBoundary object = buildObject("Sensor", "   ");
+
+		try {
+			this.objectApi.createObject(object);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testCreateObjectWithBlankTypeFails() throws Exception {
+		ObjectBoundary object = buildObject("   ", "Alias");
+
+		try {
+			this.objectApi.createObject(object);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testCreateObjectWithMissingStatusFails() throws Exception {
+		ObjectBoundary object = buildObject("Sensor", "Alias");
+		object.setStatus(null);
+
+		try {
+			this.objectApi.createObject(object);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testCreateObjectWithBlankStatusFails() throws Exception {
+		ObjectBoundary object = buildObject("Sensor", "Alias");
+		object.setStatus("   ");
+
+		try {
+			this.objectApi.createObject(object);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+	
+	
 }

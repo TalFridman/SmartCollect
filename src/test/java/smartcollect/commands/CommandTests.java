@@ -50,9 +50,12 @@ class CommandTests {
 		this.config = new RecursiveComparisonConfiguration();
 		this.config.registerComparatorForType((t1, t2) -> {
 			long l = t1.toInstant().toEpochMilli() - t2.toInstant().toEpochMilli();
-			if (l > 0L) return 1;
-			else if (l < 0L) return -1;
-			else return 0;
+			if (l > 0L)
+				return 1;
+			else if (l < 0L)
+				return -1;
+			else
+				return 0;
 		}, ZonedDateTime.class);
 	}
 
@@ -79,6 +82,7 @@ class CommandTests {
 		ObjectBoundary obj = new ObjectBoundary();
 		obj.setType("Device");
 		obj.setAlias("TestDevice");
+		obj.setStatus("ACTIVE");
 		obj.setActive(true);
 		obj.setCreatedBy(createdBy);
 		obj.setMoreAttributes(Collections.emptyMap());
@@ -148,13 +152,55 @@ class CommandTests {
 		// And: 3 commands are invoked
 		List<CommandBoundary> expected =
 				IntStream.range(0, 3)
-				.mapToObj(i -> this.commandApi.invokeCommand(buildCommand("command" + i)).get(0))
-				.toList();
+						.mapToObj(i -> this.commandApi.invokeCommand(buildCommand("command" + i)).get(0))
+						.toList();
 
 		// When: I GET all commands from admin history
 		// Then: all 3 commands are present
 		assertThat(this.adminApi.exportAllCommands())
 				.usingRecursiveFieldByFieldElementComparator(this.config)
 				.containsExactlyInAnyOrderElementsOf(expected);
+	}
+
+	@Test
+	public void testInvokeCommandWithMissingCommandFails() throws Exception {
+		// Given: a command without a command string
+		CommandBoundary invalid = buildCommand(null);
+
+		// Then: the server returns a client error status code
+		try {
+			this.commandApi.invokeCommand(invalid);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testInvokeCommandWithBlankCommandFails() throws Exception {
+		// Given: a command with an empty command string
+		CommandBoundary invalid = buildCommand("");
+
+		// Then: the server returns a client error status code
+		try {
+			this.commandApi.invokeCommand(invalid);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
+	}
+
+	@Test
+	public void testInvokeCommandWithWhitespaceOnlyCommandFails() throws Exception {
+		// Given: a command with a whitespace-only command string
+		CommandBoundary invalid = buildCommand("   ");
+
+		// Then: the server returns a client error status code
+		try {
+			this.commandApi.invokeCommand(invalid);
+			assertThat(false).isTrue();
+		} catch (Exception e) {
+			assertThat(e.getMessage()).contains("400");
+		}
 	}
 }

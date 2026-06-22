@@ -14,6 +14,7 @@ public class ObjectBoundary {
 	private Map<String, Object> objectId;
 	private String type;
 	private String alias;
+	private String status;
 	private Boolean active;
 	private ZonedDateTime createdTimestamp;
 	private Map<String, Object> location;
@@ -54,6 +55,14 @@ public class ObjectBoundary {
 
 	public void setAlias(String alias) {
 		this.alias = alias;
+	}
+	
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
 	}
 
 	public Boolean getActive() {
@@ -103,6 +112,7 @@ public class ObjectBoundary {
 				+ ", objectId:" + objectId
 				+ ", type:" + type
 				+ ", alias:" + alias
+				+ ", status:" + status
 				+ ", active:" + active
 				+ ", createdTimestamp:" + createdTimestamp
 				+ ", location:" + location

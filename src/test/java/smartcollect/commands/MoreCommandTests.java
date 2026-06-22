@@ -72,6 +72,7 @@ public class MoreCommandTests {
 		obj.setType("Device");
 		obj.setAlias("TestDevice");
 		obj.setActive(true);
+		obj.setStatus("ACTIVE");
 		obj.setCreatedBy(createdBy);
 		obj.setMoreAttributes(Collections.emptyMap());
 

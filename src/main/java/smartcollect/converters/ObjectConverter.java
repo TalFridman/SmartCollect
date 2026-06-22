@@ -19,6 +19,7 @@ public class ObjectConverter {
 		boundary.setId(entity.getId());
 		boundary.setType(entity.getType());
 		boundary.setAlias(entity.getAlias());
+		boundary.setStatus(entity.getStatus());
 		boundary.setActive(entity.getActive());
 
 		boundary.setLocation(entity.getLocation());
@@ -48,9 +49,10 @@ public class ObjectConverter {
 		ObjectEntity entity = new ObjectEntity();
 
 		entity.setId(boundary.getId());
-		entity.setType(boundary.getType());
-		entity.setAlias(boundary.getAlias());
-		entity.setActive(boundary.getActive());
+		boundary.setType(entity.getType());
+		boundary.setAlias(entity.getAlias());
+		boundary.setStatus(entity.getStatus());
+		boundary.setActive(entity.getActive());
 
 		entity.setLocation(boundary.getLocation());
 		entity.setMoreAttributes(boundary.getMoreAttributes());

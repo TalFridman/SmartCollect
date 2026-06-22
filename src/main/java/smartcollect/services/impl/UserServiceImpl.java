@@ -38,21 +38,14 @@ public class UserServiceImpl implements UserService {
 			throw new BadRequestException("User must not be null");
 		}
 
-		if (newPassword == null) {
-			throw new BadRequestException("Password must not be null");
-		}
+		validateNotBlank(newPassword, "Password");
 
 		if (user.getRole() == null) {
 			throw new BadRequestException("Role must not be null");
 		}
 
-		if (user.getUsername() == null) {
-			throw new BadRequestException("Username must not be null");
-		}
-
-		if (user.getAvatar() == null) {
-			throw new BadRequestException("Avatar must not be null");
-		}
+		validateNotBlank(user.getUsername(), "Username");
+		validateNotBlank(user.getAvatar(), "Avatar");
 
 		// Extract email from userId map
 		if (user.getUserId() == null) {
@@ -60,9 +53,7 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String email = (String) user.getUserId().get("email");
-		if (email == null) {
-			throw new BadRequestException("Email must not be null");
-		}
+		validateNotBlank(email, "Email");
 
 		validateEmail(email);
 		validatePassword(newPassword);
@@ -160,10 +151,12 @@ public class UserServiceImpl implements UserService {
 		}
 
 		if (update.getUsername() != null) {
+			validateNotBlank(update.getUsername(), "Username");
 			entity.setUsername(update.getUsername());
 		}
 
 		if (update.getAvatar() != null) {
+			validateNotBlank(update.getAvatar(), "Avatar");
 			entity.setAvatar(update.getAvatar());
 		}
 
@@ -210,4 +203,14 @@ public class UserServiceImpl implements UserService {
 			throw new BadRequestException("Password must contain at least one special character");
 		}
 	}
+	
+	
+	private void validateNotBlank(String value, String fieldName) {
+		if (value == null || value.trim().isEmpty()) {
+			throw new BadRequestException(fieldName + " must not be null or empty");
+		}
+	}
+	
+	
+	
 }

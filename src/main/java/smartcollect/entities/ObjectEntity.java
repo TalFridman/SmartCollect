@@ -19,6 +19,7 @@ public class ObjectEntity {
 	// 3. Define the actual class fields
 	private String type;
 	private String alias;
+	private String status;
 	private Boolean active;
 	private Map<String, Object> location;
 	private Map<String, Object> moreAttributes;
@@ -50,6 +51,14 @@ public class ObjectEntity {
 
 	public void setAlias(String alias) {
 		this.alias = alias;
+	}
+	
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
 	}
 
 	public Boolean getActive() {

@@ -48,9 +48,7 @@ public class CommandServiceImpl implements CommandService {
 			throw new BadRequestException("Command must not be null");
 		}
 
-		if (command.getCommand() == null) {
-			throw new BadRequestException("Command name must not be null");
-		}
+		validateNotBlank(command.getCommand(), "Command name");
 
 		// Validate invokedBy structure
 		if (command.getInvokedBy() == null) {
@@ -122,5 +120,12 @@ public class CommandServiceImpl implements CommandService {
 	@Override
 	public void deleteAllCommands(String userSystemID, String userEmail, String userPassword) {
 		this.commandRepository.deleteAll();
+	}
+	
+	
+	private void validateNotBlank(String value, String fieldName) {
+		if (value == null || value.trim().isEmpty()) {
+			throw new BadRequestException(fieldName + " must not be null or empty");
+		}
 	}
 }

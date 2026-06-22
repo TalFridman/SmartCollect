@@ -47,12 +47,11 @@ public class ObjectServiceImpl implements ObjectService {
 		if (object == null) {
 			throw new BadRequestException("Object must not be null");
 		}
-		if (object.getType() == null) {
-			throw new BadRequestException("Object type must not be null");
-		}
-		if (object.getAlias() == null) {
-			throw new BadRequestException("Object alias must not be null");
-		}
+
+		validateNotBlank(object.getType(), "Object type");
+		validateNotBlank(object.getAlias(), "Object alias");
+		validateNotBlank(object.getStatus(), "Object status");
+
 		if (object.getActive() == null) {
 			throw new BadRequestException("Object active must not be null");
 		}
@@ -149,11 +148,18 @@ public class ObjectServiceImpl implements ObjectService {
 		// Completely ignore attempts to modify: id, objectId, systemID, creationTimestamp, createdBy
 
 		if (update.getType() != null) {
+			validateNotBlank(update.getType(), "Object type");
 			entity.setType(update.getType());
 		}
 
 		if (update.getAlias() != null) {
+			validateNotBlank(update.getAlias(), "Object alias");
 			entity.setAlias(update.getAlias());
+		}
+
+		if (update.getStatus() != null) {
+			validateNotBlank(update.getStatus(), "Object status");
+			entity.setStatus(update.getStatus());
 		}
 
 		if (update.getActive() != null) {
@@ -256,4 +262,15 @@ public class ObjectServiceImpl implements ObjectService {
 				.map(this.objectConverter::toBoundary)
 				.toList();
 	}
+	
+	
+	
+	private void validateNotBlank(String value, String fieldName) {
+		if (value == null || value.trim().isEmpty()) {
+			throw new BadRequestException(fieldName + " must not be null or empty");
+		}
+	}
+	
+	
+	
 }

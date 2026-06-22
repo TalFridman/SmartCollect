@@ -67,6 +67,7 @@ public class MoreObjectTests {
 		ObjectBoundary obj = new ObjectBoundary();
 		obj.setType("Sensor");
 		obj.setAlias("TestAlias");
+		obj.setStatus("ACTIVE");
 		obj.setActive(true);
 		obj.setCreatedBy(createdBy);
 		obj.setMoreAttributes(Collections.singletonMap("info", "test"));
@@ -75,13 +76,115 @@ public class MoreObjectTests {
 
 	@Test
 	public void testObjectCreationFailsWithMissingType() throws Exception {
-		// Given: the server is up and running
-
-		// When: I POST an object without the required "type" field
+		// Given
 		ObjectBoundary invalid = buildValidObject();
 		invalid.setType(null);
 
-		// Then: the server returns an error status code (4xx)
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithBlankType() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setType("");
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithWhitespaceOnlyType() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setType("   ");
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithMissingAlias() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setAlias(null);
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithBlankAlias() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setAlias("");
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithWhitespaceOnlyAlias() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setAlias("   ");
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithMissingStatus() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setStatus(null);
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithBlankStatus() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setStatus("");
+
+		// Then
+		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
+				.isInstanceOf(Exception.class)
+				.extracting("statusCode.4xxClientError")
+				.isEqualTo(true);
+	}
+
+	@Test
+	public void testObjectCreationFailsWithWhitespaceOnlyStatus() throws Exception {
+		// Given
+		ObjectBoundary invalid = buildValidObject();
+		invalid.setStatus("   ");
+
+		// Then
 		assertThatThrownBy(() -> this.objectApi.createObject(invalid))
 				.isInstanceOf(Exception.class)
 				.extracting("statusCode.4xxClientError")
@@ -90,15 +193,24 @@ public class MoreObjectTests {
 
 	@Test
 	public void testCreateObjectAndGetAllObjectsFromServer() throws Exception {
-		// Given: the server is up and running and there is no data in it
+		// Given
 
-		// When: I POST a new object
+		// When
 		ObjectBoundary created = this.objectApi.createObject(buildValidObject());
 
-		// Then: the object is stored in DB and there is only one
+		// Then
 		assertThat(this.objectApi.getAllObjects())
 				.hasSize(1)
 				.usingRecursiveFieldByFieldElementComparator()
 				.containsExactly(created);
+	}
+
+	@Test
+	public void testCreatedObjectReturnsStatus() throws Exception {
+		// When
+		ObjectBoundary created = this.objectApi.createObject(buildValidObject());
+
+		// Then
+		assertThat(created.getStatus()).isEqualTo("ACTIVE");
 	}
 }
