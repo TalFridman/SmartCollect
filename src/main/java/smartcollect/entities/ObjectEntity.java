@@ -1,40 +1,56 @@
 package smartcollect.entities;
 
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-//1. Annotation directing MongoDB on which collection to use for saving data
-@Document(collection = "objects")
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "objects")
 public class ObjectEntity {
 
-	// 2. Mandatory annotation - marks the primary key in the database
 	@Id
 	private String id;
 
-	// 3. Define the actual class fields
+	private String systemID;
 	private String type;
 	private String alias;
 	private String status;
 	private Boolean active;
-	private Map<String, Object> location;
-	private Map<String, Object> moreAttributes;
-	private Map<String, Object> objectId;
-	private Map<String, Object> createdBy;
+	private Double lat;
+	private Double lng;
 	private Date creationTimestamp;
-	private List<String> children = new ArrayList<>();
 
-	// --- Getters & Setters ---
+	@ManyToOne
+	@JoinColumn(name = "createdBy")
+	private UserEntity createdBy;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(columnDefinition = "jsonb")
+	private Map<String, Object> moreAttributes;
+
 	public String getId() {
 		return id;
 	}
 
 	public void setId(String id) {
 		this.id = id;
+	}
+
+	public String getSystemID() {
+		return systemID;
+	}
+
+	public void setSystemID(String systemID) {
+		this.systemID = systemID;
 	}
 
 	public String getType() {
@@ -52,7 +68,7 @@ public class ObjectEntity {
 	public void setAlias(String alias) {
 		this.alias = alias;
 	}
-	
+
 	public String getStatus() {
 		return status;
 	}
@@ -69,36 +85,20 @@ public class ObjectEntity {
 		this.active = active;
 	}
 
-	public Map<String, Object> getLocation() {
-		return location;
+	public Double getLat() {
+		return lat;
 	}
 
-	public void setLocation(Map<String, Object> location) {
-		this.location = location;
+	public void setLat(Double lat) {
+		this.lat = lat;
 	}
 
-	public Map<String, Object> getMoreAttributes() {
-		return moreAttributes;
+	public Double getLng() {
+		return lng;
 	}
 
-	public void setMoreAttributes(Map<String, Object> moreAttributes) {
-		this.moreAttributes = moreAttributes;
-	}
-
-	public Map<String, Object> getObjectId() {
-		return objectId;
-	}
-
-	public void setObjectId(Map<String, Object> objectId) {
-		this.objectId = objectId;
-	}
-
-	public Map<String, Object> getCreatedBy() {
-		return createdBy;
-	}
-
-	public void setCreatedBy(Map<String, Object> createdBy) {
-		this.createdBy = createdBy;
+	public void setLng(Double lng) {
+		this.lng = lng;
 	}
 
 	public Date getCreationTimestamp() {
@@ -109,11 +109,19 @@ public class ObjectEntity {
 		this.creationTimestamp = creationTimestamp;
 	}
 
-	public List<String> getChildren() {
-		return children;
+	public UserEntity getCreatedBy() {
+		return createdBy;
 	}
 
-	public void setChildren(List<String> children) {
-		this.children = children;
+	public void setCreatedBy(UserEntity createdBy) {
+		this.createdBy = createdBy;
+	}
+
+	public Map<String, Object> getMoreAttributes() {
+		return moreAttributes;
+	}
+
+	public void setMoreAttributes(Map<String, Object> moreAttributes) {
+		this.moreAttributes = moreAttributes;
 	}
 }

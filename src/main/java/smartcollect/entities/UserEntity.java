@@ -1,9 +1,13 @@
 package smartcollect.entities;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
-@Document(collection = "users")
+@Entity
+@Table(name = "users")
 public class UserEntity {
 
 	@Id
@@ -11,9 +15,11 @@ public class UserEntity {
 
 	private String systemID;
 	private String email;
+	@Enumerated(EnumType.STRING)
 	private UserRole role;
 	private String username;
 	private String avatar;
+	private String password;
 
 	public UserEntity() {
 	}
@@ -58,7 +64,13 @@ public class UserEntity {
 		this.username = username;
 	}
 
-	private String password;
+	public String getAvatar() {
+		return avatar;
+	}
+
+	public void setAvatar(String avatar) {
+		this.avatar = avatar;
+	}
 
 	public String getPassword() {
 		return password;
@@ -66,13 +78,5 @@ public class UserEntity {
 
 	public void setPassword(String password) {
 		this.password = password;
-	}
-
-	public String getAvatar() {
-		return avatar;
-	}
-
-	public void setAvatar(String avatar) {
-		this.avatar = avatar;
 	}
 }

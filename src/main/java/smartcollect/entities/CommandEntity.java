@@ -3,20 +3,38 @@ package smartcollect.entities;
 import java.util.Date;
 import java.util.Map;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-@Document(collection = "commands")
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "commands")
 public class CommandEntity {
 
 	@Id
 	private String id;
 
-	private Map<String, Object> commandId;
+	private String systemID;
 	private String command;
-	private Map<String, Object> targetObject;
+
+	@ManyToOne
+	@JoinColumn(name = "targetObject")
+	private ObjectEntity targetObject;
+
 	private Date creationTimestamp;
-	private Map<String, Object> invokedBy;
+
+	@ManyToOne
+	@JoinColumn(name = "invokedBy")
+	private UserEntity invokedBy;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(columnDefinition = "jsonb")
 	private Map<String, Object> commandAttributes;
 
 	public CommandEntity() {
@@ -30,12 +48,12 @@ public class CommandEntity {
 		this.id = id;
 	}
 
-	public Map<String, Object> getCommandId() {
-		return commandId;
+	public String getSystemID() {
+		return systemID;
 	}
 
-	public void setCommandId(Map<String, Object> commandId) {
-		this.commandId = commandId;
+	public void setSystemID(String systemID) {
+		this.systemID = systemID;
 	}
 
 	public String getCommand() {
@@ -46,11 +64,11 @@ public class CommandEntity {
 		this.command = command;
 	}
 
-	public Map<String, Object> getTargetObject() {
+	public ObjectEntity getTargetObject() {
 		return targetObject;
 	}
 
-	public void setTargetObject(Map<String, Object> targetObject) {
+	public void setTargetObject(ObjectEntity targetObject) {
 		this.targetObject = targetObject;
 	}
 
@@ -62,11 +80,11 @@ public class CommandEntity {
 		this.creationTimestamp = creationTimestamp;
 	}
 
-	public Map<String, Object> getInvokedBy() {
+	public UserEntity getInvokedBy() {
 		return invokedBy;
 	}
 
-	public void setInvokedBy(Map<String, Object> invokedBy) {
+	public void setInvokedBy(UserEntity invokedBy) {
 		this.invokedBy = invokedBy;
 	}
 
