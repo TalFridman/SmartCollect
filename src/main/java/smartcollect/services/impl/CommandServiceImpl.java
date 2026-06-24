@@ -18,6 +18,7 @@ import smartcollect.repositories.CommandRepository;
 import smartcollect.repositories.ObjectRepository;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.CommandService;
+import smartcollect.services.AuthService;
 
 @Service
 public class CommandServiceImpl implements CommandService {
@@ -25,6 +26,7 @@ public class CommandServiceImpl implements CommandService {
 	private CommandConverter commandConverter;
 	private UserRepository userRepository;
 	private ObjectRepository objectRepository;
+	private AuthService authService;
 	private String systemID;
 	private AtomicLong commandCounter;
 
@@ -33,11 +35,13 @@ public class CommandServiceImpl implements CommandService {
 			CommandConverter commandConverter,
 			UserRepository userRepository,
 			ObjectRepository objectRepository,
+			AuthService authService,
 			@Value("${spring.application.name}") String systemID) {
 		this.commandRepository = commandRepository;
 		this.commandConverter = commandConverter;
 		this.userRepository = userRepository;
 		this.objectRepository = objectRepository;
+		this.authService = authService;
 		this.systemID = systemID;
 		this.commandCounter = new AtomicLong(1);
 	}
@@ -110,7 +114,9 @@ public class CommandServiceImpl implements CommandService {
 
 	@Override
 	public List<CommandBoundary> getAllCommandsHistory(String userSystemID, String userEmail,
-            String userPassword, int size, int page) {
+	        String userPassword, int size, int page) {
+		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
+
 		return StreamSupport
 				.stream(this.commandRepository.findAll().spliterator(), false)
 				.map(this.commandConverter::toBoundary)
@@ -119,6 +125,7 @@ public class CommandServiceImpl implements CommandService {
 
 	@Override
 	public void deleteAllCommands(String userSystemID, String userEmail, String userPassword) {
+		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 		this.commandRepository.deleteAll();
 	}
 	

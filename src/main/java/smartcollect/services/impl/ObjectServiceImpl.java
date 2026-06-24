@@ -21,12 +21,14 @@ import smartcollect.errors.NotFoundException;
 import smartcollect.repositories.ObjectRepository;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.ObjectService;
+import smartcollect.services.AuthService;
 
 @Service
 public class ObjectServiceImpl implements ObjectService {
 	private ObjectRepository objectRepository;
 	private UserRepository userRepository;
 	private ObjectConverter objectConverter;
+	private AuthService authService;
 	private String systemID;
 	private Log logger = LogFactory.getLog(ObjectServiceImpl.class);
 
@@ -34,10 +36,12 @@ public class ObjectServiceImpl implements ObjectService {
 			ObjectRepository objectRepository,
 			UserRepository userRepository,
 			ObjectConverter objectConverter,
+			AuthService authService,
 			@Value("${spring.application.name}") String systemID) {
 		this.objectRepository = objectRepository;
 		this.userRepository = userRepository;
 		this.objectConverter = objectConverter;
+		this.authService = authService;
 		this.systemID = systemID;
 	}
 
@@ -192,6 +196,7 @@ public class ObjectServiceImpl implements ObjectService {
 	@Override
 	@Transactional(readOnly = false)
 	public void deleteAllObjects(String userSystemID, String userEmail, String userPassword){
+		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 		this.objectRepository.deleteAll();
 	}
 

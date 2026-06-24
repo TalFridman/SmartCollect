@@ -16,19 +16,23 @@ import smartcollect.errors.NotFoundException;
 import smartcollect.errors.UnauthorizedException;
 import smartcollect.repositories.UserRepository;
 import smartcollect.services.UserService;
+import smartcollect.services.AuthService;
 
 @Service
 public class UserServiceImpl implements UserService {
 	private UserRepository userRepository;
 	private UserConverter userConverter;
 	private String systemID;
+	private AuthService authService;
 
 	public UserServiceImpl(
 			UserRepository userRepository,
 			UserConverter userConverter,
+			AuthService authService,
 			@Value("${spring.application.name}") String systemID) {
 		this.userRepository = userRepository;
 		this.userConverter = userConverter;
+		this.authService = authService;
 		this.systemID = systemID;
 	}
 
@@ -170,7 +174,9 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public List<UserBoundary> getAllUsers(String userSystemID, String userEmail,
-            String userPassword, int size, int page) {
+	        String userPassword, int size, int page) {
+		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
+
 		return StreamSupport
 				.stream(this.userRepository.findAll().spliterator(), false)
 				.map(this.userConverter::toBoundary)
@@ -179,6 +185,7 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public void deleteAllUsers(String userSystemID, String userEmail, String userPassword) {
+		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 		this.userRepository.deleteAll();
 	}
 
