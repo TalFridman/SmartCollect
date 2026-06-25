@@ -55,6 +55,18 @@ public class ObjectController {
 	            .orElseThrow(() -> new NotFoundException("Object does not exist"));
 	}
 
+	@Deprecated
+	@GetMapping(params = {"!size", "!page"})
+	public List<ObjectBoundary> getAllObjectsDeprecated(
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    throw new org.springframework.web.server.ResponseStatusException(
+	        org.springframework.http.HttpStatus.BAD_REQUEST, 
+	        "Deprecated. Please use pagination ('size' and 'page')."
+	    );
+	}
+
 	@GetMapping
 	public List<ObjectBoundary> getAllObjects(
 	        @RequestParam("userSystemID") String userSystemID,
@@ -79,6 +91,19 @@ public class ObjectController {
 	            userSystemID, userEmail, userPassword);
 	}
 
+	@Deprecated
+	@GetMapping(path = "/{parentSystemID}/{parentObjectId}/children", params = {"!size", "!page"})
+	public List<ObjectBoundary> getChildrenDeprecated(
+	        @PathVariable("parentSystemID") String parentSystemID,
+	        @PathVariable("parentObjectId") String parentObjectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    throw new org.springframework.web.server.ResponseStatusException(
+	        org.springframework.http.HttpStatus.BAD_REQUEST, "Deprecated. Use pagination."
+	    );
+	}
+
 	@GetMapping("/{parentSystemID}/{parentObjectId}/children")
 	public List<ObjectBoundary> getChildren(
 	        @PathVariable("parentSystemID") String parentSystemID,
@@ -90,6 +115,19 @@ public class ObjectController {
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
 	    return this.objectService.getChildren(parentSystemID, parentObjectId,
 	            userSystemID, userEmail, userPassword, size, page);
+	}
+
+	@Deprecated
+	@GetMapping(path = "/{childSystemID}/{childObjectId}/parents", params = {"!size", "!page"})
+	public List<ObjectBoundary> getParentsDeprecated(
+	        @PathVariable("childSystemID") String childSystemID,
+	        @PathVariable("childObjectId") String childObjectId,
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    throw new org.springframework.web.server.ResponseStatusException(
+	        org.springframework.http.HttpStatus.BAD_REQUEST, "Deprecated. Use pagination."
+	    );
 	}
 
 	@GetMapping("/{childSystemID}/{childObjectId}/parents")

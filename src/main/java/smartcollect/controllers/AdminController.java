@@ -56,6 +56,18 @@ public class AdminController {
 	    this.commandService.deleteAllCommands(userSystemID, userEmail, userPassword);
 	}
 
+	@Deprecated
+	@GetMapping(path = "/users", params = {"!size", "!page"})
+	public List<UserBoundary> exportAllUsersDeprecated(
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    throw new org.springframework.web.server.ResponseStatusException(
+	        org.springframework.http.HttpStatus.BAD_REQUEST, 
+	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
+	    );
+	}
+
 	@GetMapping("/users")
 	public List<UserBoundary> exportAllUsers(
 	        @RequestParam("userSystemID") String userSystemID,
@@ -64,6 +76,18 @@ public class AdminController {
 	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
 	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page);
+	}
+
+	@Deprecated
+	@GetMapping(path = "/commands", params = {"!size", "!page"})
+	public List<CommandBoundary> exportAllCommandsDeprecated(
+	        @RequestParam("userSystemID") String userSystemID,
+	        @RequestParam("userEmail") String userEmail,
+	        @RequestParam("userPassword") String userPassword) {
+	    throw new org.springframework.web.server.ResponseStatusException(
+	        org.springframework.http.HttpStatus.BAD_REQUEST, 
+	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
+	    );
 	}
 
 	@GetMapping("/commands")
