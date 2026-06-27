@@ -19,12 +19,12 @@ import ambient_invisible_intelligence.data.ObjectEntity;
 import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.logic.AuthService;
-import ambient_invisible_intelligence.logic.ObjectService;
+import ambient_invisible_intelligence.logic.ObjectsService;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
 import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
-public class ObjectServiceImpl implements ObjectService {
+public class ObjectServiceImpl implements ObjectsService {
 	private ObjectRepository objectRepository;
 	private UserRepository userRepository;
 	private ObjectConverter objectConverter;
@@ -70,7 +70,7 @@ public class ObjectServiceImpl implements ObjectService {
 		}
 
 		// 1. Verify the creating user exists in the database (MongoDB)
-		String userSuperapp = (String) userIdMap.get("superapp");
+		String userSuperapp = (String) userIdMap.get("systemID");
 		String userEmail = (String) userIdMap.get("email");
 		String userInternalId = userSuperapp + "#" + userEmail;
 

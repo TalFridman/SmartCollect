@@ -14,15 +14,15 @@ import org.springframework.web.bind.annotation.RestController;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectChildIdBoundary;
 import ambient_invisible_intelligence.errors.NotFoundException;
-import ambient_invisible_intelligence.logic.ObjectService;
+import ambient_invisible_intelligence.logic.ObjectsService;
 
 @RestController
 @RequestMapping("/ambient-invisible-intelligence/objects")
 public class ObjectController {
 
-	private ObjectService objectService;
+	private ObjectsService objectService;
 
-	public ObjectController(ObjectService objectService) {
+	public ObjectController(ObjectsService objectService) {
 		this.objectService = objectService;
 	}
 

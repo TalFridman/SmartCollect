@@ -15,11 +15,11 @@ import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.errors.UnauthorizedException;
 import ambient_invisible_intelligence.logic.AuthService;
-import ambient_invisible_intelligence.logic.UserService;
+import ambient_invisible_intelligence.logic.UsersService;
 import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
-public class UserServiceImpl implements UserService {
+public class UserServiceImpl implements UsersService {
 	private UserRepository userRepository;
 	private UserConverter userConverter;
 	private String systemID;

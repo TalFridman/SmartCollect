@@ -1,7 +1,9 @@
-package ambient_invisible_intelligence.data;
+package smartcollect.entities;
 
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -10,6 +12,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
@@ -36,6 +40,17 @@ public class ObjectEntity {
 	@JdbcTypeCode(SqlTypes.JSON)
 	@Column(columnDefinition = "jsonb")
 	private Map<String, Object> moreAttributes;
+
+	@ManyToMany
+	@JoinTable(
+		name = "object_relations",
+		joinColumns = @JoinColumn(name = "parentObject"),
+		inverseJoinColumns = @JoinColumn(name = "childObject")
+	)
+	private Set<ObjectEntity> children = new HashSet<>();
+
+	@ManyToMany(mappedBy = "children")
+	private Set<ObjectEntity> parents = new HashSet<>();
 
 	public String getId() {
 		return id;
@@ -123,5 +138,21 @@ public class ObjectEntity {
 
 	public void setMoreAttributes(Map<String, Object> moreAttributes) {
 		this.moreAttributes = moreAttributes;
+	}
+
+	public Set<ObjectEntity> getChildren() {
+		return children;
+	}
+
+	public void setChildren(Set<ObjectEntity> children) {
+		this.children = children;
+	}
+
+	public Set<ObjectEntity> getParents() {
+		return parents;
+	}
+
+	public void setParents(Set<ObjectEntity> parents) {
+		this.parents = parents;
 	}
 }

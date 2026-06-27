@@ -9,15 +9,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
-import ambient_invisible_intelligence.logic.CommandService;
+import ambient_invisible_intelligence.logic.CommandsService;
 
 @RestController
 @RequestMapping("/ambient-invisible-intelligence/commands")
 public class CommandController {
 	
-	private CommandService commandService;
+	private CommandsService commandService;
 
-	public CommandController(CommandService commandService) {
+	public CommandController(CommandsService commandService) {
 		this.commandService = commandService;
 	}
 

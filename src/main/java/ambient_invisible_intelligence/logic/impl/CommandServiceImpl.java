@@ -15,13 +15,13 @@ import ambient_invisible_intelligence.converters.CommandConverter;
 import ambient_invisible_intelligence.data.CommandEntity;
 import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.logic.AuthService;
-import ambient_invisible_intelligence.logic.CommandService;
+import ambient_invisible_intelligence.logic.CommandsService;
 import ambient_invisible_intelligence.repositories.CommandRepository;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
 import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
-public class CommandServiceImpl implements CommandService {
+public class CommandServiceImpl implements CommandsService {
 	private CommandRepository commandRepository;
 	private CommandConverter commandConverter;
 	private UserRepository userRepository;
@@ -75,7 +75,7 @@ public class CommandServiceImpl implements CommandService {
 		}
 
 		// Build user internal ID and validate existence
-		String userSuperapp = (String) userIdMap.get("superapp");
+		String userSuperapp = (String) userIdMap.get("systemID");
 		String userEmail = (String) userIdMap.get("email");
 		String userInternalId = userSuperapp + "#" + userEmail;
 

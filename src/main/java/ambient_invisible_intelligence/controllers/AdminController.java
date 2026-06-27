@@ -10,22 +10,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
-import ambient_invisible_intelligence.logic.CommandService;
-import ambient_invisible_intelligence.logic.ObjectService;
-import ambient_invisible_intelligence.logic.UserService;
+import ambient_invisible_intelligence.logic.CommandsService;
+import ambient_invisible_intelligence.logic.ObjectsService;
+import ambient_invisible_intelligence.logic.UsersService;
 
 @RestController
 @RequestMapping("/ambient-invisible-intelligence/admin")
 public class AdminController {
 
-	private UserService userService;
-	private ObjectService objectService;
-	private CommandService commandService;
+	private UsersService userService;
+	private ObjectsService objectService;
+	private CommandsService commandService;
 
 	public AdminController(
-			UserService userService,
-			ObjectService objectService,
-			CommandService commandService) {
+			UsersService userService,
+			ObjectsService objectService,
+			CommandsService commandService) {
 		
 		this.userService = userService;
 		this.objectService = objectService;

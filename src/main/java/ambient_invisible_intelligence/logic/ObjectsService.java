@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 
-public interface ObjectService {
+public interface ObjectsService {
 	ObjectBoundary createObject(ObjectBoundary object, String userPassword);
 
     void updateObject(String systemID, String objectId, ObjectBoundary update,

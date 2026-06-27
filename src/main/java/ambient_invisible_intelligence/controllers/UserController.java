@@ -16,15 +16,15 @@ import org.springframework.web.bind.annotation.RestController;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
 import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
 import ambient_invisible_intelligence.errors.NotFoundException;
-import ambient_invisible_intelligence.logic.UserService;
+import ambient_invisible_intelligence.logic.UsersService;
 
 @RestController
 @RequestMapping("/ambient-invisible-intelligence/users")
 public class UserController {
 
-	private UserService userService;
+	private UsersService userService;
 
-	public UserController(UserService userService) {
+	public UserController(UsersService userService) {
 		this.userService = userService;
 	}
 
