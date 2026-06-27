@@ -1,0 +1,75 @@
+package ambient_invisible_intelligence.controllers;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import ambient_invisible_intelligence.boundaries.UserBoundary;
+import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
+import ambient_invisible_intelligence.errors.NotFoundException;
+import ambient_invisible_intelligence.logic.UserService;
+
+@RestController
+@RequestMapping("/ambient-invisible-intelligence/users")
+public class UserController {
+
+	private UserService userService;
+
+	public UserController(UserService userService) {
+		this.userService = userService;
+	}
+
+	@PostMapping
+	public UserBoundary createUser(
+			@RequestHeader("API-Version") String apiVersion,
+			@RequestBody UserWithPasswordBoundary user) {
+
+		// Build a UserBoundary from the incoming UserWithPasswordBoundary
+		UserBoundary boundary = new UserBoundary();
+		Map<String, Object> userId = new HashMap<>();
+		userId.put("email", user.getEmail());
+		boundary.setUserId(userId);
+		boundary.setRole(user.getRole());
+		boundary.setUsername(user.getUsername());
+		boundary.setAvatar(user.getAvatar());
+
+		return this.userService.createUser(boundary, user.getPassword());
+	}
+
+	@GetMapping("/login/{systemID}/{userEmail}")
+	public UserBoundary login(
+			@RequestHeader("API-Version") String apiVersion,
+			@PathVariable("systemID") String systemID,
+			@PathVariable("userEmail") String userEmail,
+			@RequestParam("password") String password) {
+
+		return this.userService.loginUser(systemID, userEmail, password)
+				.orElseThrow(() -> new NotFoundException("User does not exist"));
+	}
+
+	@PutMapping("/{systemID}/{userEmail}")
+	public void updateUser(
+			@RequestHeader("API-Version") String apiVersion,
+			@PathVariable("systemID") String systemID,
+			@PathVariable("userEmail") String userEmail,
+			@RequestParam("password") String password,
+			@RequestBody UserWithPasswordBoundary update) {
+
+		// Build a UserBoundary from the incoming UserWithPasswordBoundary
+		UserBoundary boundary = new UserBoundary();
+		boundary.setRole(update.getRole());
+		boundary.setUsername(update.getUsername());
+		boundary.setAvatar(update.getAvatar());
+
+		this.userService.updateUser(systemID, userEmail, password, boundary, update.getPassword());
+	}
+}
