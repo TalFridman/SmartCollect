@@ -45,4 +45,27 @@ public interface ObjectRepository extends JpaRepository<ObjectEntity, String> {
 			@Param("minLng") double minLng,
 			@Param("maxLng") double maxLng,
 			Pageable pageable);
+
+	List<ObjectEntity> findAllByActive(Boolean active, Pageable pageable);
+
+	List<ObjectEntity> findAllByAliasAndActive(String alias, Boolean active, Pageable pageable);
+
+	List<ObjectEntity> findAllByAliasLikeAndActive(String pattern, Boolean active, Pageable pageable);
+
+	List<ObjectEntity> findAllByTypeAndActive(String type, Boolean active, Pageable pageable);
+
+	List<ObjectEntity> findAllByStatusAndActive(String status, Boolean active, Pageable pageable);
+
+	@Query("SELECT c FROM ObjectEntity p JOIN p.children c WHERE p.id = :parentId AND c.active = true")
+	List<ObjectEntity> findActiveChildrenByParentId(@Param("parentId") String parentId, Pageable pageable);
+
+	List<ObjectEntity> findAllByChildren_IdAndActive(String childId, Boolean active, Pageable pageable);
+
+	@Query("SELECT o FROM ObjectEntity o WHERE o.lat BETWEEN :minLat AND :maxLat AND o.lng BETWEEN :minLng AND :maxLng AND o.active = true")
+	List<ObjectEntity> findActiveByLocationSquare(
+			@Param("minLat") double minLat,
+			@Param("maxLat") double maxLat,
+			@Param("minLng") double minLng,
+			@Param("maxLng") double maxLng,
+			Pageable pageable);
 }

@@ -78,13 +78,11 @@ public class CommandServiceImpl implements CommandsService {
 			throw new BadRequestException("targetObject.objectId must not be null");
 		}
 
-		// Build user internal ID and fetch entity
+		// Only END_USER may invoke commands (ADMIN and OPERATOR are blocked)
 		String userSystemID = userIdObj.getSystemID();
 		String userEmail = userIdObj.getEmail();
-		String userInternalId = userSystemID + "#" + userEmail;
 
-		UserEntity userEntity = this.userRepository.findById(userInternalId)
-				.orElseThrow(() -> new NotFoundException("User " + userInternalId + " does not exist"));
+		UserEntity userEntity = this.authService.requireEndUser(userSystemID, userEmail, userPassword);
 
 		// Build object internal ID and fetch entity
 		String objectSystemID = targetObjId.getSystemID();
@@ -93,6 +91,11 @@ public class CommandServiceImpl implements CommandsService {
 
 		ObjectEntity objectEntity = this.objectRepository.findById(objectInternalId)
 				.orElseThrow(() -> new NotFoundException("Object " + objectInternalId + " does not exist"));
+
+		// END_USER may only invoke commands on active objects
+		if (!Boolean.TRUE.equals(objectEntity.getActive())) {
+			throw new NotFoundException("Object not found");
+		}
 
 		// Generate command ID and save
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();

@@ -22,6 +22,8 @@ import ambient_invisible_intelligence.boundaries.LocationBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.converters.ObjectConverter;
 import ambient_invisible_intelligence.data.ObjectEntity;
+import ambient_invisible_intelligence.data.UserEntity;
+import ambient_invisible_intelligence.data.UserRole;
 import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.logic.AuthService;
@@ -74,16 +76,13 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("Object createdBy userId must not be null");
 		}
 
-		// 1. Verify the creating user exists in the database (MongoDB)
 		String userSystemID = createdByUserId.getSystemID();
 		String userEmail = createdByUserId.getEmail();
-		String userInternalId = userSystemID + "#" + userEmail;
 
-		if (!this.userRepository.existsById(userInternalId)) {
-			throw new NotFoundException("User with ID " + userInternalId + " does not exist. Cannot create object.");
-		}
+		// Only OPERATOR may create objects
+		this.authService.requireOperator(userSystemID, userEmail, userPassword);
 
-		// 2. Generate a universally unique identifier (UUID) that persists across server restarts
+		// Generate a universally unique identifier (UUID) that persists across server restarts
 		String generatedObjectId = UUID.randomUUID().toString();
 		String internalId = this.systemID + "#" + generatedObjectId;
 
@@ -104,7 +103,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			object.setLocation(new LocationBoundary());
 		}
 
-		// 3. Strict layer separation (Convert to Entity -> Save -> Convert to Boundary)
+		// Strict layer separation (Convert to Entity -> Save -> Convert to Boundary)
 		ObjectEntity entity = this.objectConverter.toEntity(object);
 		ObjectEntity savedEntity = this.objectRepository.save(entity);
 
@@ -122,10 +121,22 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("ObjectID must not be null");
 		}
 
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		String internalId = systemID + "#" + objectId;
 
-		return this.objectRepository.findById(internalId)
-				.map(this.objectConverter::toBoundary);
+		Optional<ObjectEntity> entityOpt = this.objectRepository.findById(internalId);
+		if (entityOpt.isEmpty()) {
+			return Optional.empty();
+		}
+
+		ObjectEntity entity = entityOpt.get();
+
+		if (user.getRole() == UserRole.END_USER && !Boolean.TRUE.equals(entity.getActive())) {
+			throw new NotFoundException("Object not found");
+		}
+
+		return Optional.of(this.objectConverter.toBoundary(entity));
 	}
 
 	@Override
@@ -141,6 +152,9 @@ public class ObjectServiceImpl implements ObjectsService {
 		if (update == null) {
 			throw new BadRequestException("Update must not be null");
 		}
+
+		// Only OPERATOR may update objects
+		this.authService.requireOperator(userSystemID, userEmail, userPassword);
 
 		String internalId = systemID + "#" + objectId;
 
@@ -184,7 +198,6 @@ public class ObjectServiceImpl implements ObjectsService {
 			entity.setMoreAttributes(update.getObjectDetails());
 		}
 
-		// Save the updated Entity back to MongoDB
 		this.objectRepository.save(entity);
 	}
 
@@ -192,7 +205,18 @@ public class ObjectServiceImpl implements ObjectsService {
 	@Transactional(readOnly = true)
 	public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail,
             String userPassword, int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findAllByActive(true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.peek(this.logger::trace)
+					.toList();
+		}
+
 		return this.objectRepository.findAllBy(pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -219,6 +243,9 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("Child systemID and objectId must not be null");
 		}
 
+		// Only OPERATOR may bind objects
+		this.authService.requireOperator(userSystemID, userEmail, userPassword);
+
 		String parentInternalId = parentSystemID + "#" + parentObjectId;
 		String childInternalId = childSystemID + "#" + childObjectId;
 
@@ -243,13 +270,26 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("Parent systemID and objectId must not be null");
 		}
 
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		String parentInternalId = parentSystemID + "#" + parentObjectId;
 
-		if (!this.objectRepository.existsById(parentInternalId)) {
-			throw new NotFoundException("Parent object does not exist");
+		ObjectEntity parentEntity = this.objectRepository.findById(parentInternalId)
+				.orElseThrow(() -> new NotFoundException("Parent object does not exist"));
+
+		if (user.getRole() == UserRole.END_USER && !Boolean.TRUE.equals(parentEntity.getActive())) {
+			throw new NotFoundException("Object not found");
 		}
 
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findActiveChildrenByParentId(parentInternalId, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findChildrenByParentId(parentInternalId, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -265,23 +305,50 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("Child systemID and objectId must not be null");
 		}
 
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		String childInternalId = childSystemID + "#" + childObjectId;
 
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			ObjectEntity childEntity = this.objectRepository.findById(childInternalId)
+					.orElseThrow(() -> new NotFoundException("Object not found"));
+
+			if (!Boolean.TRUE.equals(childEntity.getActive())) {
+				throw new NotFoundException("Object not found");
+			}
+
+			return this.objectRepository.findAllByChildren_IdAndActive(childInternalId, true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByChildren_Id(childInternalId, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
 				.toList();
 	}
-	
-	
-	
+
+
+
 	@Override
 	@Transactional(readOnly = true)
 	public List<ObjectBoundary> searchByAlias(String alias,
 			String userSystemID, String userEmail, String userPassword,
 			int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findAllByAliasAndActive(alias, true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByAlias(alias, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -293,7 +360,17 @@ public class ObjectServiceImpl implements ObjectsService {
 	public List<ObjectBoundary> searchByAliasPattern(String pattern,
 			String userSystemID, String userEmail, String userPassword,
 			int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findAllByAliasLikeAndActive("%" + pattern + "%", true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByAliasLike("%" + pattern + "%", pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -305,7 +382,17 @@ public class ObjectServiceImpl implements ObjectsService {
 	public List<ObjectBoundary> searchByType(String type,
 			String userSystemID, String userEmail, String userPassword,
 			int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findAllByTypeAndActive(type, true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByType(type, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -317,7 +404,17 @@ public class ObjectServiceImpl implements ObjectsService {
 	public List<ObjectBoundary> searchByStatus(String status,
 			String userSystemID, String userEmail, String userPassword,
 			int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findAllByStatusAndActive(status, true, pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByStatus(status, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
@@ -329,6 +426,8 @@ public class ObjectServiceImpl implements ObjectsService {
 	public List<ObjectBoundary> searchByLocation(double lat, double lng, double distance, String units,
 			String userSystemID, String userEmail, String userPassword,
 			int size, int page) {
+		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
+
 		double deltaLat;
 		double deltaLng;
 		String u = (units == null) ? "NEUTRAL" : units.toUpperCase();
@@ -348,6 +447,17 @@ public class ObjectServiceImpl implements ObjectsService {
 				break;
 		}
 		Pageable pageable = PageRequest.of(page, size);
+
+		if (user.getRole() == UserRole.END_USER) {
+			return this.objectRepository.findActiveByLocationSquare(
+					lat - deltaLat, lat + deltaLat,
+					lng - deltaLng, lng + deltaLng,
+					pageable)
+					.stream()
+					.map(this.objectConverter::toBoundary)
+					.toList();
+		}
+
 		return this.objectRepository.findAllByLocationSquare(
 				lat - deltaLat, lat + deltaLat,
 				lng - deltaLng, lng + deltaLng,

@@ -52,4 +52,34 @@ public class AuthService {
 
 		return user;
 	}
+
+	public UserEntity requireNonAdmin(String systemID, String email, String password) {
+		UserEntity user = authenticate(systemID, email, password);
+
+		if (user.getRole() == UserRole.ADMIN) {
+			throw new ForbiddenException("Admin is not allowed here");
+		}
+
+		return user;
+	}
+
+	public UserEntity requireOperator(String systemID, String email, String password) {
+		UserEntity user = authenticate(systemID, email, password);
+
+		if (user.getRole() != UserRole.OPERATOR) {
+			throw new ForbiddenException("Only OPERATOR can perform this action");
+		}
+
+		return user;
+	}
+
+	public UserEntity requireEndUser(String systemID, String email, String password) {
+		UserEntity user = authenticate(systemID, email, password);
+
+		if (user.getRole() != UserRole.END_USER) {
+			throw new ForbiddenException("Only END_USER can perform this action");
+		}
+
+		return user;
+	}
 }
