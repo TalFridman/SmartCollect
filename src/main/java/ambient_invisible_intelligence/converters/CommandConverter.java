@@ -6,6 +6,11 @@ import java.util.Date;
 
 import org.springframework.stereotype.Component;
 
+import ambient_invisible_intelligence.boundaries.CommandIdBoundary;
+import ambient_invisible_intelligence.boundaries.TargetObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.InvokeByIdBoundary;
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.data.CommandEntity;
 
@@ -16,12 +21,40 @@ public class CommandConverter {
 		CommandBoundary boundary = new CommandBoundary();
 
 		boundary.setInternalId(entity.getId());
-		boundary.setCommandId(entity.getCommandId());
 		boundary.setCommand(entity.getCommand());
-		boundary.setTargetObject(entity.getTargetObject());
+		boundary.setCommandAttributes(entity.getCommandAttributes());
+
+		CommandIdBoundary commandId = new CommandIdBoundary();
+		commandId.setSystemID(entity.getSystemID());
+		String internalId = entity.getId();
+		if (internalId != null && internalId.contains("#")) {
+			commandId.setCommandId(internalId.split("#")[1]);
+		}
+		boundary.setCommandId(commandId);
+
+		if (entity.getTargetObject() != null) {
+			TargetObjectIdBoundary target = new TargetObjectIdBoundary();
+			ObjectIdBoundary targetObjId = new ObjectIdBoundary();
+			targetObjId.setSystemID(entity.getTargetObject().getSystemID());
+			String targetInternalId = entity.getTargetObject().getId();
+			if (targetInternalId != null && targetInternalId.contains("#")) {
+				targetObjId.setObjectId(targetInternalId.split("#")[1]);
+			}
+			target.setObjectId(targetObjId);
+			boundary.setTargetObject(target);
+		}
+
+		if (entity.getInvokedBy() != null) {
+			InvokeByIdBoundary invokedBy = new InvokeByIdBoundary();
+			UserIdBoundary userId = new UserIdBoundary();
+			userId.setSystemID(entity.getInvokedBy().getSystemID());
+			userId.setEmail(entity.getInvokedBy().getEmail());
+			invokedBy.setUserId(userId);
+			boundary.setInvokedBy(invokedBy);
+		}
 
 		if (entity.getCreationTimestamp() != null) {
-			boundary.setCreationTimestamp(
+			boundary.setInvocationTimestamp(
 					ZonedDateTime.ofInstant(
 							entity.getCreationTimestamp().toInstant(),
 							ZoneId.systemDefault()
@@ -29,29 +62,22 @@ public class CommandConverter {
 			);
 		}
 
-		boundary.setInvokedBy(entity.getInvokedBy());
-		boundary.setCommandAttributes(entity.getCommandAttributes());
-
 		return boundary;
 	}
 
 	public CommandEntity toEntity(CommandBoundary boundary) {
 		CommandEntity entity = new CommandEntity();
-
 		entity.setId(boundary.getInternalId());
-		entity.setCommandId(boundary.getCommandId());
 		entity.setCommand(boundary.getCommand());
-		entity.setTargetObject(boundary.getTargetObject());
-
-		if (boundary.getCreationTimestamp() != null) {
+		entity.setCommandAttributes(boundary.getCommandAttributes());
+		if (boundary.getCommandId() != null) {
+			entity.setSystemID(boundary.getCommandId().getSystemID());
+		}
+		if (boundary.getInvocationTimestamp() != null) {
 			entity.setCreationTimestamp(
-					Date.from(boundary.getCreationTimestamp().toInstant())
+					Date.from(boundary.getInvocationTimestamp().toInstant())
 			);
 		}
-
-		entity.setInvokedBy(boundary.getInvokedBy());
-		entity.setCommandAttributes(boundary.getCommandAttributes());
-
 		return entity;
 	}
 }

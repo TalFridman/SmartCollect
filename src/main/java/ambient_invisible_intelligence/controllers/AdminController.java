@@ -36,27 +36,27 @@ public class AdminController {
 			path = {"/users"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllUsers(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword) {
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword) {
 	    this.userService.deleteAllUsers(userSystemID, userEmail, userPassword);
 	}
 
 	@DeleteMapping(path = {"/objects"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllObjects(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword) {
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword) {
 	    this.objectService.deleteAllObjects(userSystemID, userEmail, userPassword);
 	}
 
 	@DeleteMapping(path = {"/commands"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllCommands(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword) {
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword) {
 	    this.commandService.deleteAllCommands(userSystemID, userEmail, userPassword);
 	}
 
@@ -65,9 +65,9 @@ public class AdminController {
 			params = {"!size", "!page"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public UserBoundary[] exportAllUsersDeprecated(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword) {
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword) {
 	    throw new org.springframework.web.server.ResponseStatusException(
 	        org.springframework.http.HttpStatus.BAD_REQUEST, 
 	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
@@ -77,9 +77,9 @@ public class AdminController {
 	@GetMapping(path = {"/users"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public UserBoundary[] exportAllUsers(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword,
 	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
 	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page).toArray(new UserBoundary[0]);
@@ -90,9 +90,9 @@ public class AdminController {
 			params = {"!size", "!page"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public CommandBoundary[] exportAllCommandsDeprecated(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword) {
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword) {
 	    throw new org.springframework.web.server.ResponseStatusException(
 	        org.springframework.http.HttpStatus.BAD_REQUEST, 
 	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
@@ -102,9 +102,9 @@ public class AdminController {
 	@GetMapping(path = {"/commands"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public CommandBoundary[] exportAllCommands(
-	        @RequestParam("userSystemID") String userSystemID,
-	        @RequestParam("userEmail") String userEmail,
-	        @RequestParam("userPassword") String userPassword,
+	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
+	        @RequestParam(name = "userEmail", required = true) String userEmail,
+	        @RequestParam(name = "userPassword", required = true)String userPassword,
 	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
 	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword, size, page).toArray(new CommandBoundary[0]);

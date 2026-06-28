@@ -6,6 +6,10 @@ import java.util.Date;
 
 import org.springframework.stereotype.Component;
 
+import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.LocationBoundary;
+import ambient_invisible_intelligence.boundaries.CreatedByBoundary;
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.data.ObjectEntity;
 
@@ -15,59 +19,63 @@ public class ObjectConverter {
 	// Convert from DB (Entity) to external representation (Boundary)
 	public ObjectBoundary toBoundary(ObjectEntity entity) {
 		ObjectBoundary boundary = new ObjectBoundary();
-
 		boundary.setId(entity.getId());
 		boundary.setType(entity.getType());
 		boundary.setAlias(entity.getAlias());
 		boundary.setStatus(entity.getStatus());
 		boundary.setActive(entity.getActive());
-
-		boundary.setLocation(entity.getLocation());
-		boundary.setMoreAttributes(entity.getMoreAttributes());
-
-		// Handle the complex ObjectId field
-		boundary.setObjectId(entity.getObjectId());
-
-		// Handle the complex CreatedBy field
-		boundary.setCreatedBy(entity.getCreatedBy());
-
-		// Date conversion: from MongoDB Date back to JSON ZonedDateTime
+		boundary.setObjectDetails(entity.getMoreAttributes());
+		ObjectIdBoundary objectId = new ObjectIdBoundary();
+		objectId.setSystemID(entity.getSystemID());
+		String internalId = entity.getId();
+		if (internalId != null && internalId.contains("#")) {
+			objectId.setObjectId(internalId.split("#")[1]);
+		}
+		boundary.setObjectId(objectId);
+		LocationBoundary location = new LocationBoundary();
+		location.setLat(entity.getLat());
+		location.setLng(entity.getLng());
+		boundary.setLocation(location);
+		if (entity.getCreatedBy() != null) {
+			CreatedByBoundary createdBy = new CreatedByBoundary();
+			UserIdBoundary createdByUserId = new UserIdBoundary();
+			createdByUserId.setSystemID(entity.getCreatedBy().getSystemID());
+			createdByUserId.setEmail(entity.getCreatedBy().getEmail());
+			createdBy.setUserId(createdByUserId);
+			boundary.setCreatedBy(createdBy);
+		}
 		if (entity.getCreationTimestamp() != null) {
-			boundary.setCreatedTimestamp(
+			boundary.setCreationTimestamp(
 					ZonedDateTime.ofInstant(
 							entity.getCreationTimestamp().toInstant(),
 							ZoneId.systemDefault()
 					)
 			);
 		}
-
 		return boundary;
 	}
 
 	// Convert from external representation (Boundary) to DB (Entity)
 	public ObjectEntity toEntity(ObjectBoundary boundary) {
 		ObjectEntity entity = new ObjectEntity();
-
 		entity.setId(boundary.getId());
-		boundary.setType(entity.getType());
-		boundary.setAlias(entity.getAlias());
-		boundary.setStatus(entity.getStatus());
-		boundary.setActive(entity.getActive());
-
-		entity.setLocation(boundary.getLocation());
-		entity.setMoreAttributes(boundary.getMoreAttributes());
-
-		// Map complex fields (MongoDB easily stores Maps and nested objects)
-		entity.setObjectId(boundary.getObjectId());
-		entity.setCreatedBy(boundary.getCreatedBy());
-
-		// Date conversion: from client's ZonedDateTime to the Date required by MongoDB
-		if (boundary.getCreatedTimestamp() != null) {
+		entity.setType(boundary.getType());
+		entity.setAlias(boundary.getAlias());
+		entity.setStatus(boundary.getStatus());
+		entity.setActive(boundary.getActive());
+		entity.setMoreAttributes(boundary.getObjectDetails());
+		if (boundary.getObjectId() != null) {
+			entity.setSystemID(boundary.getObjectId().getSystemID());
+		}
+		if (boundary.getLocation() != null) {
+			entity.setLat(boundary.getLocation().getLat());
+			entity.setLng(boundary.getLocation().getLng());
+		}
+		if (boundary.getCreationTimestamp() != null) {
 			entity.setCreationTimestamp(
-					Date.from(boundary.getCreatedTimestamp().toInstant())
+					Date.from(boundary.getCreationTimestamp().toInstant())
 			);
 		}
-
 		return entity;
 	}
 }
