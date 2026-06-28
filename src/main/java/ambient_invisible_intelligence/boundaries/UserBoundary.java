@@ -1,7 +1,5 @@
 package ambient_invisible_intelligence.boundaries;
 
-import java.util.Map;
-
 import org.springframework.data.annotation.Id;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -12,7 +10,7 @@ public class UserBoundary {
 	@Id
 	private String id; // key for RAM Map storage
 
-	private Map<String, Object> userId;
+	private UserIdBoundary userId;
 	private String role;
 	private String username;
 	private String avatar;
@@ -29,13 +27,9 @@ public class UserBoundary {
 		this.id = id;
 	}
 
-	public Map<String, Object> getUserId() {
-		return userId;
-	}
+	public UserIdBoundary getUserId() { return userId; }
 
-	public void setUserId(Map<String, Object> userId) {
-		this.userId = userId;
-	}
+	public void setUserId(UserIdBoundary userId) { this.userId = userId; }
 
 	public String getRole() {
 		return role;

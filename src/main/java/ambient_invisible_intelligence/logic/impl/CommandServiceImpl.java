@@ -1,15 +1,16 @@
 package ambient_invisible_intelligence.logic.impl;
 
 import java.time.ZonedDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
+import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.CommandIdBoundary;
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.converters.CommandConverter;
 import ambient_invisible_intelligence.data.CommandEntity;
@@ -62,8 +63,8 @@ public class CommandServiceImpl implements CommandsService {
 			throw new BadRequestException("invokedBy must not be null");
 		}
 
-		Map<String, Object> userIdMap = (Map<String, Object>) command.getInvokedBy().get("userId");
-		if (userIdMap == null) {
+		UserIdBoundary userIdObj = command.getInvokedBy().getUserId();
+		if (userIdObj == null) {
 			throw new BadRequestException("invokedBy.userId must not be null");
 		}
 
@@ -72,22 +73,22 @@ public class CommandServiceImpl implements CommandsService {
 			throw new BadRequestException("targetObject must not be null");
 		}
 
-		Map<String, Object> objectIdMap = (Map<String, Object>) command.getTargetObject().get("objectId");
-		if (objectIdMap == null) {
+		ObjectIdBoundary targetObjId = command.getTargetObject().getObjectId();
+		if (targetObjId == null) {
 			throw new BadRequestException("targetObject.objectId must not be null");
 		}
 
 		// Build user internal ID and fetch entity
-		String userSuperapp = (String) userIdMap.get("systemID");
-		String userEmail = (String) userIdMap.get("email");
-		String userInternalId = userSuperapp + "#" + userEmail;
+		String userSystemID = userIdObj.getSystemID();
+		String userEmail = userIdObj.getEmail();
+		String userInternalId = userSystemID + "#" + userEmail;
 
 		UserEntity userEntity = this.userRepository.findById(userInternalId)
 				.orElseThrow(() -> new NotFoundException("User " + userInternalId + " does not exist"));
 
 		// Build object internal ID and fetch entity
-		String objectSystemID = (String) objectIdMap.get("systemID");
-		String objectId = (String) objectIdMap.get("objectId");
+		String objectSystemID = targetObjId.getSystemID();
+		String objectId = targetObjId.getObjectId();
 		String objectInternalId = objectSystemID + "#" + objectId;
 
 		ObjectEntity objectEntity = this.objectRepository.findById(objectInternalId)
@@ -96,16 +97,16 @@ public class CommandServiceImpl implements CommandsService {
 		// Generate command ID and save
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();
 
-		Map<String, Object> id = new HashMap<>();
-		id.put("commandId", generatedCommandId);
-		id.put("systemID", this.systemID);
+		CommandIdBoundary cmdId = new CommandIdBoundary();
+		cmdId.setCommandId(generatedCommandId);
+		cmdId.setSystemID(this.systemID);
 
-		command.setCommandId(id);
+		command.setCommandId(cmdId);
 
 		String internalId = this.systemID + "#" + generatedCommandId;
 		command.setInternalId(internalId);
 
-		command.setCreationTimestamp(ZonedDateTime.now());
+		command.setInvocationTimestamp(ZonedDateTime.now());
 
 		CommandEntity entity = this.commandConverter.toEntity(command);
 		entity.setInvokedBy(userEntity);

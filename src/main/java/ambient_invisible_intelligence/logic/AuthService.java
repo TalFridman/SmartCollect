@@ -1,12 +1,13 @@
 package ambient_invisible_intelligence.logic;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.data.UserRole;
 import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.errors.ForbiddenException;
-import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.errors.UnauthorizedException;
 import ambient_invisible_intelligence.repositories.UserRepository;
 
@@ -33,12 +34,11 @@ public class AuthService {
 
 		String internalId = systemID + "#" + email;
 
-		UserEntity user = this.userRepository.findById(internalId)
-				.orElseThrow(() -> new NotFoundException("User does not exist"));
-
-		if (!password.equals(user.getPassword())) {
-			throw new UnauthorizedException("Wrong password");
+		Optional<UserEntity> userOpt = this.userRepository.findById(internalId);
+		if (userOpt.isEmpty() || !password.equals(userOpt.get().getPassword())) {
+			throw new UnauthorizedException("Invalid credentials");
 		}
+		UserEntity user = userOpt.get();
 
 		return user;
 	}

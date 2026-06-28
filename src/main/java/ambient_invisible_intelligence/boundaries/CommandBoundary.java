@@ -6,16 +6,18 @@ import java.util.Map;
 import org.springframework.data.annotation.Id;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class CommandBoundary {
 	@Id
 	private String internalId; // internal composite key, not exposed in JSON
 
-	private Map<String, Object> commandId;
+	@JsonProperty("id")
+	private CommandIdBoundary commandId;
 	private String command;
-	private Map<String, Object> targetObject;
-	private ZonedDateTime creationTimestamp;
-	private Map<String, Object> invokedBy;
+	private TargetObjectIdBoundary targetObject;
+	private ZonedDateTime invocationTimestamp;
+	private InvokeByIdBoundary invokedBy;
 	private Map<String, Object> commandAttributes;
 
 	public CommandBoundary() {
@@ -30,11 +32,11 @@ public class CommandBoundary {
 		this.internalId = internalId;
 	}
 
-	public Map<String, Object> getCommandId() {
+	public CommandIdBoundary getCommandId() {
 		return commandId;
 	}
 
-	public void setCommandId(Map<String, Object> commandId) {
+	public void setCommandId(CommandIdBoundary commandId) {
 		this.commandId = commandId;
 	}
 
@@ -46,27 +48,27 @@ public class CommandBoundary {
 		this.command = command;
 	}
 
-	public Map<String, Object> getTargetObject() {
+	public TargetObjectIdBoundary getTargetObject() {
 		return targetObject;
 	}
 
-	public void setTargetObject(Map<String, Object> targetObject) {
+	public void setTargetObject(TargetObjectIdBoundary targetObject) {
 		this.targetObject = targetObject;
 	}
 
-	public ZonedDateTime getCreationTimestamp() {
-		return creationTimestamp;
+	public ZonedDateTime getInvocationTimestamp() {
+		return invocationTimestamp;
 	}
 
-	public void setCreationTimestamp(ZonedDateTime creationTimestamp) {
-		this.creationTimestamp = creationTimestamp;
+	public void setInvocationTimestamp(ZonedDateTime invocationTimestamp) {
+		this.invocationTimestamp = invocationTimestamp;
 	}
 
-	public Map<String, Object> getInvokedBy() {
+	public InvokeByIdBoundary getInvokedBy() {
 		return invokedBy;
 	}
 
-	public void setInvokedBy(Map<String, Object> invokedBy) {
+	public void setInvokedBy(InvokeByIdBoundary invokedBy) {
 		this.invokedBy = invokedBy;
 	}
 
@@ -84,7 +86,7 @@ public class CommandBoundary {
 				+ "commandId:" + commandId
 				+ ", command:" + command
 				+ ", targetObject:" + targetObject
-				+ ", creationTimestamp:" + creationTimestamp
+				+ ", invocationTimestamp:" + invocationTimestamp
 				+ ", invokedBy:" + invokedBy
 				+ ", commandAttributes:" + commandAttributes
 				+ "}";

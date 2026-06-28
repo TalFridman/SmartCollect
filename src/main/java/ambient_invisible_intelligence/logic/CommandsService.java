@@ -5,10 +5,10 @@ import java.util.List;
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 
 public interface CommandsService {
-	List<Object> invokeCommand(CommandBoundary command, String userPassword);
+	public List<Object> invokeCommand(CommandBoundary command, String userPassword);
 
-    List<CommandBoundary> getAllCommandsHistory(String userSystemID, String userEmail,
+    public List<CommandBoundary> getAllCommandsHistory(String userSystemID, String userEmail,
                                                String userPassword, int size, int page);
 
-    void deleteAllCommands(String userSystemID, String userEmail, String userPassword);
+    public void deleteAllCommands(String userSystemID, String userEmail, String userPassword);
 }

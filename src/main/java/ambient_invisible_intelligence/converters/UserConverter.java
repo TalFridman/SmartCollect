@@ -1,10 +1,9 @@
 package ambient_invisible_intelligence.converters;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.springframework.stereotype.Component;
 
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
+import ambient_invisible_intelligence.errors.BadRequestException;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.data.UserRole;
@@ -17,9 +16,9 @@ public class UserConverter {
 
 		boundary.setId(entity.getId());
 
-		Map<String, Object> userId = new HashMap<>();
-		userId.put("email", entity.getEmail());
-		userId.put("systemID", entity.getSystemID());
+		UserIdBoundary userId = new UserIdBoundary();
+		userId.setEmail(entity.getEmail());
+		userId.setSystemID(entity.getSystemID());
 		boundary.setUserId(userId);
 
 		if (entity.getRole() != null) {
@@ -38,12 +37,16 @@ public class UserConverter {
 		entity.setId(boundary.getId());
 
 		if (boundary.getUserId() != null) {
-			entity.setEmail((String) boundary.getUserId().get("email"));
-			entity.setSystemID((String) boundary.getUserId().get("systemID"));
+			entity.setEmail(boundary.getUserId().getEmail());
+			entity.setSystemID(boundary.getUserId().getSystemID());
 		}
 
 		if (boundary.getRole() != null) {
-			entity.setRole(UserRole.valueOf(boundary.getRole()));
+			try {
+				entity.setRole(UserRole.valueOf(boundary.getRole()));
+			} catch (IllegalArgumentException e) {
+				throw new BadRequestException("Invalid role: " + boundary.getRole());
+			}
 		}
 
 		entity.setUsername(boundary.getUsername());

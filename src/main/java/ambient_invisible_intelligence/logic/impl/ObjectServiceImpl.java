@@ -15,6 +15,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
+import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
+import ambient_invisible_intelligence.boundaries.LocationBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.converters.ObjectConverter;
 import ambient_invisible_intelligence.data.ObjectEntity;
@@ -65,16 +69,15 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new BadRequestException("Object createdBy must not be null");
 		}
 
-		Map<String, Object> userIdMap = (Map<String, Object>) object.getCreatedBy().get("userId");
-
-		if (userIdMap == null) {
+		UserIdBoundary createdByUserId = object.getCreatedBy().getUserId();
+		if (createdByUserId == null) {
 			throw new BadRequestException("Object createdBy userId must not be null");
 		}
 
 		// 1. Verify the creating user exists in the database (MongoDB)
-		String userSuperapp = (String) userIdMap.get("systemID");
-		String userEmail = (String) userIdMap.get("email");
-		String userInternalId = userSuperapp + "#" + userEmail;
+		String userSystemID = createdByUserId.getSystemID();
+		String userEmail = createdByUserId.getEmail();
+		String userInternalId = userSystemID + "#" + userEmail;
 
 		if (!this.userRepository.existsById(userInternalId)) {
 			throw new NotFoundException("User with ID " + userInternalId + " does not exist. Cannot create object.");
@@ -84,21 +87,21 @@ public class ObjectServiceImpl implements ObjectsService {
 		String generatedObjectId = UUID.randomUUID().toString();
 		String internalId = this.systemID + "#" + generatedObjectId;
 
-		Map<String, Object> objectIdMap = new HashMap<>();
-		objectIdMap.put("id", generatedObjectId);
-		objectIdMap.put("systemID", this.systemID);
+		ObjectIdBoundary objectIdObj = new ObjectIdBoundary();
+		objectIdObj.setObjectId(generatedObjectId);
+		objectIdObj.setSystemID(this.systemID);
 
 		// Update the Boundary with server-generated data
 		object.setId(internalId);
-		object.setObjectId(objectIdMap);
-		object.setCreatedTimestamp(ZonedDateTime.now());
+		object.setObjectId(objectIdObj);
+		object.setCreationTimestamp(ZonedDateTime.now());
 
-		if (object.getMoreAttributes() == null) {
-			object.setMoreAttributes(new HashMap<>());
+		if (object.getObjectDetails() == null) {
+			object.setObjectDetails(new HashMap<>());
 		}
 
 		if (object.getLocation() == null) {
-			object.setLocation(new HashMap<>());
+			object.setLocation(new LocationBoundary());
 		}
 
 		// 3. Strict layer separation (Convert to Entity -> Save -> Convert to Boundary)
@@ -173,11 +176,12 @@ public class ObjectServiceImpl implements ObjectsService {
 		}
 
 		if (update.getLocation() != null) {
-			entity.setLocation(update.getLocation());
+			entity.setLat(update.getLocation().getLat());
+			entity.setLng(update.getLocation().getLng());
 		}
 
-		if (update.getMoreAttributes() != null) {
-			entity.setMoreAttributes(update.getMoreAttributes());
+		if (update.getObjectDetails() != null) {
+			entity.setMoreAttributes(update.getObjectDetails());
 		}
 
 		// Save the updated Entity back to MongoDB

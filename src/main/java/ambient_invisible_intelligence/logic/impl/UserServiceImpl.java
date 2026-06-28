@@ -12,7 +12,6 @@ import ambient_invisible_intelligence.converters.UserConverter;
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.data.UserRole;
 import ambient_invisible_intelligence.errors.BadRequestException;
-import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.errors.UnauthorizedException;
 import ambient_invisible_intelligence.logic.AuthService;
 import ambient_invisible_intelligence.logic.UsersService;
@@ -44,9 +43,7 @@ public class UserServiceImpl implements UsersService {
 
 		validateNotBlank(newPassword, "Password");
 
-		if (user.getRole() == null) {
-			throw new BadRequestException("Role must not be null");
-		}
+		validateNotBlank(user.getRole(), "Role");
 
 		validateNotBlank(user.getUsername(), "Username");
 		validateNotBlank(user.getAvatar(), "Avatar");
@@ -56,7 +53,7 @@ public class UserServiceImpl implements UsersService {
 			throw new BadRequestException("userId must not be null");
 		}
 
-		String email = (String) user.getUserId().get("email");
+		String email = user.getUserId().getEmail();
 		validateNotBlank(email, "Email");
 
 		validateEmail(email);
@@ -72,7 +69,11 @@ public class UserServiceImpl implements UsersService {
 		entity.setId(internalId);
 		entity.setSystemID(this.systemID);
 		entity.setEmail(email);
-		entity.setRole(UserRole.valueOf(user.getRole()));
+		try {
+			entity.setRole(UserRole.valueOf(user.getRole()));
+		} catch (IllegalArgumentException e) {
+			throw new BadRequestException("Invalid role: " + user.getRole());
+		}
 		entity.setUsername(user.getUsername());
 		entity.setAvatar(user.getAvatar());
 		entity.setPassword(newPassword);
@@ -100,12 +101,8 @@ public class UserServiceImpl implements UsersService {
 
 		Optional<UserEntity> user = this.userRepository.findById(internalId);
 
-		if (user.isEmpty()) {
-			throw new NotFoundException("User does not exist");
-		}
-
-		if (!password.equals(user.get().getPassword())) {
-			throw new UnauthorizedException("Wrong password");
+		if (user.isEmpty() || !password.equals(user.get().getPassword())) {
+			throw new UnauthorizedException("Invalid credentials");
 		}
 
 		return Optional.of(this.userConverter.toBoundary(user.get()));
@@ -133,15 +130,10 @@ public class UserServiceImpl implements UsersService {
 
 		Optional<UserEntity> existingUser = this.userRepository.findById(internalId);
 
-		if (existingUser.isEmpty()) {
-			throw new NotFoundException("User does not exist");
+		if (existingUser.isEmpty() || !existingPassword.equals(existingUser.get().getPassword())) {
+			throw new UnauthorizedException("Invalid credentials");
 		}
-
 		UserEntity entity = existingUser.get();
-
-		if (!existingPassword.equals(entity.getPassword())) {
-			throw new UnauthorizedException("Wrong password");
-		}
 
 		/*
 		 * חסימת שינוי email או systemID:
@@ -151,7 +143,11 @@ public class UserServiceImpl implements UsersService {
 		 */
 
 		if (update.getRole() != null) {
-			entity.setRole(UserRole.valueOf(update.getRole()));
+			try {
+				entity.setRole(UserRole.valueOf(update.getRole()));
+			} catch (IllegalArgumentException e) {
+				throw new BadRequestException("Invalid role: " + update.getRole());
+			}
 		}
 
 		if (update.getUsername() != null) {

@@ -6,20 +6,22 @@ import java.util.Map;
 import org.springframework.data.annotation.Id;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class ObjectBoundary {
 	@Id
 	private String id; // internal composite key, not exposed in JSON
 
-	private Map<String, Object> objectId;
+	@JsonProperty("id")
+	private ObjectIdBoundary objectId;
 	private String type;
 	private String alias;
 	private String status;
 	private Boolean active;
-	private ZonedDateTime createdTimestamp;
-	private Map<String, Object> location;
-	private Map<String, Object> createdBy;
-	private Map<String, Object> moreAttributes;
+	private ZonedDateTime creationTimestamp;
+	private CreatedByBoundary createdBy;
+	private LocationBoundary location;
+	private Map<String, Object> objectDetails;
 
 	public ObjectBoundary() {
 	}
@@ -33,11 +35,11 @@ public class ObjectBoundary {
 		this.id = id;
 	}
 
-	public Map<String, Object> getObjectId() {
+	public ObjectIdBoundary getObjectId() {
 		return objectId;
 	}
 
-	public void setObjectId(Map<String, Object> objectId) {
+	public void setObjectId(ObjectIdBoundary objectId) {
 		this.objectId = objectId;
 	}
 
@@ -73,36 +75,36 @@ public class ObjectBoundary {
 		this.active = active;
 	}
 
-	public ZonedDateTime getCreatedTimestamp() {
-		return createdTimestamp;
+	public ZonedDateTime getCreationTimestamp() {
+		return creationTimestamp;
 	}
 
-	public void setCreatedTimestamp(ZonedDateTime createdTimestamp) {
-		this.createdTimestamp = createdTimestamp;
+	public void setCreationTimestamp(ZonedDateTime creationTimestamp) {
+		this.creationTimestamp = creationTimestamp;
 	}
 
-	public Map<String, Object> getLocation() {
+	public LocationBoundary getLocation() {
 		return location;
 	}
 
-	public void setLocation(Map<String, Object> location) {
+	public void setLocation(LocationBoundary location) {
 		this.location = location;
 	}
 
-	public Map<String, Object> getCreatedBy() {
+	public CreatedByBoundary getCreatedBy() {
 		return createdBy;
 	}
 
-	public void setCreatedBy(Map<String, Object> createdBy) {
+	public void setCreatedBy(CreatedByBoundary createdBy) {
 		this.createdBy = createdBy;
 	}
 
-	public Map<String, Object> getMoreAttributes() {
-		return moreAttributes;
+	public Map<String, Object> getObjectDetails() {
+		return objectDetails;
 	}
 
-	public void setMoreAttributes(Map<String, Object> moreAttributes) {
-		this.moreAttributes = moreAttributes;
+	public void setObjectDetails(Map<String, Object> objectDetails) {
+		this.objectDetails = objectDetails;
 	}
 
 	@Override
@@ -114,10 +116,10 @@ public class ObjectBoundary {
 				+ ", alias:" + alias
 				+ ", status:" + status
 				+ ", active:" + active
-				+ ", createdTimestamp:" + createdTimestamp
+				+ ", creationTimestamp:" + creationTimestamp
 				+ ", location:" + location
 				+ ", createdBy:" + createdBy
-				+ ", moreAttributes:" + moreAttributes
+				+ ", objectDetails:" + objectDetails
 				+ "}";
 	}
 }

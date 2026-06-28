@@ -1,8 +1,5 @@
 package ambient_invisible_intelligence.controllers;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.springframework.http.MediaType;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
+
 import ambient_invisible_intelligence.boundaries.UserBoundary;
 import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
-import ambient_invisible_intelligence.errors.NotFoundException;
+import ambient_invisible_intelligence.errors.UnauthorizedException;
 import ambient_invisible_intelligence.logic.UsersService;
 
 @RestController
@@ -37,8 +36,8 @@ public class UserController {
 
 		// Build a UserBoundary from the incoming UserWithPasswordBoundary
 		UserBoundary boundary = new UserBoundary();
-		Map<String, Object> userId = new HashMap<>();
-		userId.put("email", user.getEmail());
+		UserIdBoundary userId = new UserIdBoundary();
+		userId.setEmail(user.getEmail());
 		boundary.setUserId(userId);
 		boundary.setRole(user.getRole());
 		boundary.setUsername(user.getUsername());
@@ -53,10 +52,10 @@ public class UserController {
 	public UserBoundary login(
 			@PathVariable("systemID") String systemID,
 			@PathVariable("userEmail") String userEmail,
-			@RequestParam("password") String password) {
+			@RequestParam(name = "password", required = true) String password) {
 
 		return this.userService.loginUser(systemID, userEmail, password)
-				.orElseThrow(() -> new NotFoundException("User does not exist"));
+				.orElseThrow(() -> new UnauthorizedException("Invalid credentials"));
 	}
 
 	@PutMapping(
@@ -65,7 +64,7 @@ public class UserController {
 	public void updateUser(
 			@PathVariable("systemID") String systemID,
 			@PathVariable("userEmail") String userEmail,
-			@RequestParam("password") String password,
+			@RequestParam(name = "password", required = true) String password,
 			@RequestBody UserWithPasswordBoundary update) {
 
 		// Build a UserBoundary from the incoming UserWithPasswordBoundary
