@@ -30,4 +30,24 @@ public interface ObjectsService {
     List<ObjectBoundary> getParents(String childSystemID, String childObjectId,
                                     String userSystemID, String userEmail, String userPassword,
                                     int size, int page);
+
+    List<ObjectBoundary> searchByAlias(String alias,
+                                       String userSystemID, String userEmail, String userPassword,
+                                       int size, int page);
+
+    List<ObjectBoundary> searchByAliasPattern(String pattern,
+                                              String userSystemID, String userEmail, String userPassword,
+                                              int size, int page);
+
+    List<ObjectBoundary> searchByType(String type,
+                                      String userSystemID, String userEmail, String userPassword,
+                                      int size, int page);
+
+    List<ObjectBoundary> searchByStatus(String status,
+                                        String userSystemID, String userEmail, String userPassword,
+                                        int size, int page);
+
+    List<ObjectBoundary> searchByLocation(double lat, double lng, double distance, String units,
+                                          String userSystemID, String userEmail, String userPassword,
+                                          int size, int page);
 }

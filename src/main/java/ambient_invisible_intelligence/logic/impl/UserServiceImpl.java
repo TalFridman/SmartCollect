@@ -2,9 +2,9 @@ package ambient_invisible_intelligence.logic.impl;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import ambient_invisible_intelligence.boundaries.UserBoundary;
@@ -177,8 +177,8 @@ public class UserServiceImpl implements UsersService {
 	        String userPassword, int size, int page) {
 		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 
-		return StreamSupport
-				.stream(this.userRepository.findAll().spliterator(), false)
+		return this.userRepository.findAllBy(PageRequest.of(page, size))
+				.stream()
 				.map(this.userConverter::toBoundary)
 				.toList();
 	}

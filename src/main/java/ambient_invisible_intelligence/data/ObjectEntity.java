@@ -1,4 +1,4 @@
-package smartcollect.entities;
+package ambient_invisible_intelligence.data;
 
 import java.util.Date;
 import java.util.HashSet;
