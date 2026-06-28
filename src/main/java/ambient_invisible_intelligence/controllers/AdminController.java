@@ -15,7 +15,7 @@ import ambient_invisible_intelligence.logic.ObjectsService;
 import ambient_invisible_intelligence.logic.UsersService;
 
 @RestController
-@RequestMapping("/ambient-invisible-intelligence/admin")
+@RequestMapping(path = {"/ambient-invisible-intelligence/admin"}, version = "1.4+")
 public class AdminController {
 
 	private UsersService userService;
@@ -32,7 +32,9 @@ public class AdminController {
 		this.commandService = commandService;
 	}
 
-	@DeleteMapping("/users")
+	@DeleteMapping(
+			path = {"/users"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllUsers(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
@@ -40,7 +42,8 @@ public class AdminController {
 	    this.userService.deleteAllUsers(userSystemID, userEmail, userPassword);
 	}
 
-	@DeleteMapping("/objects")
+	@DeleteMapping(path = {"/objects"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllObjects(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
@@ -48,7 +51,8 @@ public class AdminController {
 	    this.objectService.deleteAllObjects(userSystemID, userEmail, userPassword);
 	}
 
-	@DeleteMapping("/commands")
+	@DeleteMapping(path = {"/commands"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public void deleteAllCommands(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
@@ -57,8 +61,10 @@ public class AdminController {
 	}
 
 	@Deprecated
-	@GetMapping(path = "/users", params = {"!size", "!page"})
-	public List<UserBoundary> exportAllUsersDeprecated(
+	@GetMapping(path = {"/users"},
+			params = {"!size", "!page"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public UserBoundary[] exportAllUsersDeprecated(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
 	        @RequestParam("userPassword") String userPassword) {
@@ -68,19 +74,22 @@ public class AdminController {
 	    );
 	}
 
-	@GetMapping("/users")
-	public List<UserBoundary> exportAllUsers(
+	@GetMapping(path = {"/users"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public UserBoundary[] exportAllUsers(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
 	        @RequestParam("userPassword") String userPassword,
 	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
-	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page);
+	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page).toArray(new UserBoundary[0]);
 	}
 
 	@Deprecated
-	@GetMapping(path = "/commands", params = {"!size", "!page"})
-	public List<CommandBoundary> exportAllCommandsDeprecated(
+	@GetMapping(path = {"/commands"},
+			params = {"!size", "!page"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public CommandBoundary[] exportAllCommandsDeprecated(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
 	        @RequestParam("userPassword") String userPassword) {
@@ -90,13 +99,14 @@ public class AdminController {
 	    );
 	}
 
-	@GetMapping("/commands")
-	public List<CommandBoundary> exportAllCommands(
+	@GetMapping(path = {"/commands"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public CommandBoundary[] exportAllCommands(
 	        @RequestParam("userSystemID") String userSystemID,
 	        @RequestParam("userEmail") String userEmail,
 	        @RequestParam("userPassword") String userPassword,
 	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
-	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword, size, page);
+	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword, size, page).toArray(new CommandBoundary[0]);
 	}
 }
