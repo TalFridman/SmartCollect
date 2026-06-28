@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -186,7 +188,8 @@ public class ObjectServiceImpl implements ObjectsService {
 	@Transactional(readOnly = true)
 	public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail,
             String userPassword, int size, int page) {
-		return this.objectRepository.findAll()
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllBy(pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
 				.peek(this.logger::trace)
@@ -218,12 +221,11 @@ public class ObjectServiceImpl implements ObjectsService {
 		ObjectEntity parent = this.objectRepository.findById(parentInternalId)
 				.orElseThrow(() -> new NotFoundException("Parent object does not exist"));
 
-		if (!this.objectRepository.existsById(childInternalId)) {
-			throw new NotFoundException("Child object does not exist");
-		}
+		ObjectEntity childEntity = this.objectRepository.findById(childInternalId)
+				.orElseThrow(() -> new NotFoundException("Child object does not exist"));
 
-		if (!parent.getChildren().contains(childInternalId)) {
-			parent.getChildren().add(childInternalId);
+		if (!parent.getChildren().contains(childEntity)) {
+			parent.getChildren().add(childEntity);
 			this.objectRepository.save(parent);
 		}
 	}
@@ -239,14 +241,13 @@ public class ObjectServiceImpl implements ObjectsService {
 
 		String parentInternalId = parentSystemID + "#" + parentObjectId;
 
-		ObjectEntity parent = this.objectRepository.findById(parentInternalId)
-				.orElseThrow(() -> new NotFoundException("Parent object does not exist"));
+		if (!this.objectRepository.existsById(parentInternalId)) {
+			throw new NotFoundException("Parent object does not exist");
+		}
 
-		return parent.getChildren()
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findChildrenByParentId(parentInternalId, pageable)
 				.stream()
-				.map(childId -> this.objectRepository.findById(childId))
-				.filter(Optional::isPresent)
-				.map(Optional::get)
 				.map(this.objectConverter::toBoundary)
 				.toList();
 	}
@@ -262,7 +263,8 @@ public class ObjectServiceImpl implements ObjectsService {
 
 		String childInternalId = childSystemID + "#" + childObjectId;
 
-		return this.objectRepository.findByChildrenContaining(childInternalId)
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByChildren_Id(childInternalId, pageable)
 				.stream()
 				.map(this.objectConverter::toBoundary)
 				.toList();
@@ -270,12 +272,90 @@ public class ObjectServiceImpl implements ObjectsService {
 	
 	
 	
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> searchByAlias(String alias,
+			String userSystemID, String userEmail, String userPassword,
+			int size, int page) {
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByAlias(alias, pageable)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> searchByAliasPattern(String pattern,
+			String userSystemID, String userEmail, String userPassword,
+			int size, int page) {
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByAliasLike("%" + pattern + "%", pageable)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> searchByType(String type,
+			String userSystemID, String userEmail, String userPassword,
+			int size, int page) {
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByType(type, pageable)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> searchByStatus(String status,
+			String userSystemID, String userEmail, String userPassword,
+			int size, int page) {
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByStatus(status, pageable)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ObjectBoundary> searchByLocation(double lat, double lng, double distance, String units,
+			String userSystemID, String userEmail, String userPassword,
+			int size, int page) {
+		double deltaLat;
+		double deltaLng;
+		String u = (units == null) ? "NEUTRAL" : units.toUpperCase();
+		switch (u) {
+			case "KM":
+				deltaLat = distance / 111.0;
+				deltaLng = distance / (111.0 * Math.cos(Math.toRadians(lat)));
+				break;
+			case "MILES":
+				double km = distance * 1.60934;
+				deltaLat = km / 111.0;
+				deltaLng = km / (111.0 * Math.cos(Math.toRadians(lat)));
+				break;
+			default:
+				deltaLat = distance;
+				deltaLng = distance;
+				break;
+		}
+		Pageable pageable = PageRequest.of(page, size);
+		return this.objectRepository.findAllByLocationSquare(
+				lat - deltaLat, lat + deltaLat,
+				lng - deltaLng, lng + deltaLng,
+				pageable)
+				.stream()
+				.map(this.objectConverter::toBoundary)
+				.toList();
+	}
+
 	private void validateNotBlank(String value, String fieldName) {
 		if (value == null || value.trim().isEmpty()) {
 			throw new BadRequestException(fieldName + " must not be null or empty");
 		}
 	}
-	
-	
-	
 }

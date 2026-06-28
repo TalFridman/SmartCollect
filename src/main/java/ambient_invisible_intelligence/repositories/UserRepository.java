@@ -1,9 +1,13 @@
 package ambient_invisible_intelligence.repositories;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import java.util.List;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import ambient_invisible_intelligence.data.UserEntity;
 
-public interface UserRepository extends MongoRepository<UserEntity, String> {
+public interface UserRepository extends JpaRepository<UserEntity, String> {
 
+	List<UserEntity> findAllBy(Pageable pageable);
 }

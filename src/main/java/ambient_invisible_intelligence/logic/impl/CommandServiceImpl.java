@@ -5,15 +5,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.converters.CommandConverter;
 import ambient_invisible_intelligence.data.CommandEntity;
+import ambient_invisible_intelligence.data.ObjectEntity;
+import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.errors.BadRequestException;
+import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.logic.AuthService;
 import ambient_invisible_intelligence.logic.CommandsService;
 import ambient_invisible_intelligence.repositories.CommandRepository;
@@ -74,23 +77,21 @@ public class CommandServiceImpl implements CommandsService {
 			throw new BadRequestException("targetObject.objectId must not be null");
 		}
 
-		// Build user internal ID and validate existence
+		// Build user internal ID and fetch entity
 		String userSuperapp = (String) userIdMap.get("systemID");
 		String userEmail = (String) userIdMap.get("email");
 		String userInternalId = userSuperapp + "#" + userEmail;
 
-		if (!this.userRepository.existsById(userInternalId)) {
-			throw new BadRequestException("User " + userInternalId + " does not exist");
-		}
+		UserEntity userEntity = this.userRepository.findById(userInternalId)
+				.orElseThrow(() -> new NotFoundException("User " + userInternalId + " does not exist"));
 
-		// Build object internal ID and validate existence
+		// Build object internal ID and fetch entity
 		String objectSystemID = (String) objectIdMap.get("systemID");
 		String objectId = (String) objectIdMap.get("objectId");
 		String objectInternalId = objectSystemID + "#" + objectId;
 
-		if (!this.objectRepository.existsById(objectInternalId)) {
-			throw new BadRequestException("Object " + objectInternalId + " does not exist");
-		}
+		ObjectEntity objectEntity = this.objectRepository.findById(objectInternalId)
+				.orElseThrow(() -> new NotFoundException("Object " + objectInternalId + " does not exist"));
 
 		// Generate command ID and save
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();
@@ -107,6 +108,8 @@ public class CommandServiceImpl implements CommandsService {
 		command.setCreationTimestamp(ZonedDateTime.now());
 
 		CommandEntity entity = this.commandConverter.toEntity(command);
+		entity.setInvokedBy(userEntity);
+		entity.setTargetObject(objectEntity);
 		this.commandRepository.save(entity);
 
 		return List.of(command);
@@ -117,8 +120,8 @@ public class CommandServiceImpl implements CommandsService {
 	        String userPassword, int size, int page) {
 		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 
-		return StreamSupport
-				.stream(this.commandRepository.findAll().spliterator(), false)
+		return this.commandRepository.findAllBy(PageRequest.of(page, size))
+				.stream()
 				.map(this.commandConverter::toBoundary)
 				.toList();
 	}
