@@ -12,6 +12,7 @@ import ambient_invisible_intelligence.boundaries.CreatedByBoundary;
 import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.data.ObjectEntity;
+import ambient_invisible_intelligence.data.UserEntity;
 
 @Component
 public class ObjectConverter {
@@ -76,6 +77,16 @@ public class ObjectConverter {
 					Date.from(boundary.getCreationTimestamp().toInstant())
 			);
 		}
+
+		if (boundary.getCreatedBy() != null && boundary.getCreatedBy().getUserId() != null) {
+			UserIdBoundary userId = boundary.getCreatedBy().getUserId();
+			if (userId.getSystemID() != null && userId.getEmail() != null) {
+				UserEntity createdBy = new UserEntity();
+				createdBy.setId(userId.getSystemID() + "#" + userId.getEmail());
+				entity.setCreatedBy(createdBy);
+			}
+		}
+
 		return entity;
 	}
 }
