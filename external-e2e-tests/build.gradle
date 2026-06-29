@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+}
+
+group = 'e2e'
+version = '1.0.0'
+description = 'Independent black-box E2E tests for SmartCollect REST API (v1.4)'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'io.rest-assured:rest-assured:5.5.0'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    testImplementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly  'org.junit.platform:junit-platform-launcher:1.12.2'
+    testImplementation 'org.assertj:assertj-core:3.27.3'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'base.url', System.getProperty('base.url', 'http://localhost:8084')
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED'
+    jvmArgs '--add-opens', 'java.base/java.util=ALL-UNNAMED'
+    jvmArgs '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showExceptions true
+        exceptionFormat 'full'
+    }
+}
