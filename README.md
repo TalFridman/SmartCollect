@@ -126,7 +126,7 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
   "active": true,
   "createdTimestamp": "2026-06-09T12:00:00Z",
   "location": { "lat": 32.114, "lng": 34.796 },
-  "createdBy": { "userId": { "superapp": "2026b.tal.fridman", "email": "user@example.com" } },
+  "createdBy": { "userId": { "systemID": "2026b.tal.fridman", "email": "user@example.com" } },
   "moreAttributes": {}
 }
 ```
@@ -192,7 +192,7 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
 {
   "command": "collectBin",
   "targetObject": { "objectId": { "systemID": "2026b.tal.fridman", "objectId": "<uuid>" } },
-  "invokedBy": { "userId": { "superapp": "2026b.tal.fridman", "email": "user@example.com" } },
+  "invokedBy": { "userId": { "systemID": "2026b.tal.fridman", "email": "user@example.com" } },
   "commandAttributes": {}
 }
 ```

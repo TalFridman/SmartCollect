@@ -3,7 +3,6 @@ package ambient_invisible_intelligence.logic.impl;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,16 +24,15 @@ import ambient_invisible_intelligence.data.ObjectEntity;
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.data.UserRole;
 import ambient_invisible_intelligence.errors.BadRequestException;
+import ambient_invisible_intelligence.errors.GoneException;
 import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.logic.AuthService;
 import ambient_invisible_intelligence.logic.ObjectsService;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
-import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
 public class ObjectServiceImpl implements ObjectsService {
 	private ObjectRepository objectRepository;
-	private UserRepository userRepository;
 	private ObjectConverter objectConverter;
 	private AuthService authService;
 	private String systemID;
@@ -42,12 +40,10 @@ public class ObjectServiceImpl implements ObjectsService {
 
 	public ObjectServiceImpl(
 			ObjectRepository objectRepository,
-			UserRepository userRepository,
 			ObjectConverter objectConverter,
 			AuthService authService,
 			@Value("${spring.application.name}") String systemID) {
 		this.objectRepository = objectRepository;
-		this.userRepository = userRepository;
 		this.objectConverter = objectConverter;
 		this.authService = authService;
 		this.systemID = systemID;
@@ -202,6 +198,12 @@ public class ObjectServiceImpl implements ObjectsService {
 	}
 
 	@Override
+	@Deprecated
+	public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail, String userPassword) {
+		throw new GoneException("Version not supported. Please update to 1.4");
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail,
             String userPassword, int size, int page) {
@@ -262,6 +264,13 @@ public class ObjectServiceImpl implements ObjectsService {
 	}
 
 	@Override
+	@Deprecated
+	public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId,
+            String userSystemID, String userEmail, String userPassword) {
+		throw new GoneException("Version not supported. Please update to 1.4");
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId,
             String userSystemID, String userEmail, String userPassword,
@@ -294,6 +303,13 @@ public class ObjectServiceImpl implements ObjectsService {
 				.stream()
 				.map(this.objectConverter::toBoundary)
 				.toList();
+	}
+
+	@Override
+	@Deprecated
+	public List<ObjectBoundary> getParents(String childSystemID, String childObjectId,
+            String userSystemID, String userEmail, String userPassword) {
+		throw new GoneException("Version not supported. Please update to 1.4");
 	}
 
 	@Override

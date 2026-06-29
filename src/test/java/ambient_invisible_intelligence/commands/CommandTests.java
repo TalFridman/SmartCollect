@@ -73,7 +73,7 @@ class CommandTests {
 		String systemID = (String) this.testUser.getUserId().get("systemID");
 
 		Map<String, Object> userId = new HashMap<>();
-		userId.put("superapp", systemID);
+		userId.put("systemID", systemID);
 		userId.put("email", "invoker@example.com");
 
 		Map<String, Object> createdBy = new HashMap<>();
@@ -103,7 +103,7 @@ class CommandTests {
 		String objectSystemID = (String) this.testObject.getObjectId().get("systemID");
 
 		Map<String, Object> userId = new HashMap<>();
-		userId.put("superapp", systemID);
+		userId.put("systemID", systemID);
 		userId.put("email", "invoker@example.com");
 
 		Map<String, Object> invokedBy = new HashMap<>();

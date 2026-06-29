@@ -14,6 +14,9 @@ public interface ObjectsService {
     public Optional<ObjectBoundary> getSpecificObject(String systemID, String objectId,
                                                String userSystemID, String userEmail, String userPassword);
 
+    @Deprecated
+    public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail, String userPassword);
+
     public List<ObjectBoundary> getAllObjects(String userSystemID, String userEmail, String userPassword,
                                       int size, int page);
 
@@ -23,9 +26,17 @@ public interface ObjectsService {
                      String childSystemID, String childObjectId,
                      String userSystemID, String userEmail, String userPassword);
 
+    @Deprecated
+    public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId,
+                                     String userSystemID, String userEmail, String userPassword);
+
     public List<ObjectBoundary> getChildren(String parentSystemID, String parentObjectId,
                                      String userSystemID, String userEmail, String userPassword,
                                      int size, int page);
+
+    @Deprecated
+    public List<ObjectBoundary> getParents(String childSystemID, String childObjectId,
+                                    String userSystemID, String userEmail, String userPassword);
 
     public List<ObjectBoundary> getParents(String childSystemID, String childObjectId,
                                     String userSystemID, String userEmail, String userPassword,

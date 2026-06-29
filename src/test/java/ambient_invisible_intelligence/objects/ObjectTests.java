@@ -71,7 +71,7 @@ class ObjectTests {
 		String systemID = (String) this.testUser.getUserId().get("systemID");
 
 		Map<String, Object> userId = new HashMap<>();
-		userId.put("superapp", systemID);
+		userId.put("systemID", systemID);
 		userId.put("email", "creator@example.com");
 
 		Map<String, Object> createdBy = new HashMap<>();

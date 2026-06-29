@@ -12,6 +12,7 @@ import ambient_invisible_intelligence.converters.UserConverter;
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.data.UserRole;
 import ambient_invisible_intelligence.errors.BadRequestException;
+import ambient_invisible_intelligence.errors.GoneException;
 import ambient_invisible_intelligence.errors.UnauthorizedException;
 import ambient_invisible_intelligence.logic.AuthService;
 import ambient_invisible_intelligence.logic.UsersService;
@@ -65,17 +66,9 @@ public class UserServiceImpl implements UsersService {
 			throw new BadRequestException("User already exists");
 		}
 
-		UserEntity entity = new UserEntity();
+		UserEntity entity = this.userConverter.toEntity(user);
 		entity.setId(internalId);
 		entity.setSystemID(this.systemID);
-		entity.setEmail(email);
-		try {
-			entity.setRole(UserRole.valueOf(user.getRole()));
-		} catch (IllegalArgumentException e) {
-			throw new BadRequestException("Invalid role: " + user.getRole());
-		}
-		entity.setUsername(user.getUsername());
-		entity.setAvatar(user.getAvatar());
 		entity.setPassword(newPassword);
 
 		this.userRepository.save(entity);
@@ -166,6 +159,12 @@ public class UserServiceImpl implements UsersService {
 		}
 
 		this.userRepository.save(entity);
+	}
+
+	@Override
+	@Deprecated
+	public List<UserBoundary> getAllUsers(String userSystemID, String userEmail, String userPassword) {
+		throw new GoneException("Version not supported. Please update to 1.4");
 	}
 
 	@Override

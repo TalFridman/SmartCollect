@@ -17,18 +17,17 @@ import ambient_invisible_intelligence.data.CommandEntity;
 import ambient_invisible_intelligence.data.ObjectEntity;
 import ambient_invisible_intelligence.data.UserEntity;
 import ambient_invisible_intelligence.errors.BadRequestException;
+import ambient_invisible_intelligence.errors.GoneException;
 import ambient_invisible_intelligence.errors.NotFoundException;
 import ambient_invisible_intelligence.logic.AuthService;
 import ambient_invisible_intelligence.logic.CommandsService;
 import ambient_invisible_intelligence.repositories.CommandRepository;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
-import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
 public class CommandServiceImpl implements CommandsService {
 	private CommandRepository commandRepository;
 	private CommandConverter commandConverter;
-	private UserRepository userRepository;
 	private ObjectRepository objectRepository;
 	private AuthService authService;
 	private String systemID;
@@ -37,13 +36,11 @@ public class CommandServiceImpl implements CommandsService {
 	public CommandServiceImpl(
 			CommandRepository commandRepository,
 			CommandConverter commandConverter,
-			UserRepository userRepository,
 			ObjectRepository objectRepository,
 			AuthService authService,
 			@Value("${spring.application.name}") String systemID) {
 		this.commandRepository = commandRepository;
 		this.commandConverter = commandConverter;
-		this.userRepository = userRepository;
 		this.objectRepository = objectRepository;
 		this.authService = authService;
 		this.systemID = systemID;
@@ -117,6 +114,12 @@ public class CommandServiceImpl implements CommandsService {
 		this.commandRepository.save(entity);
 
 		return List.of(command);
+	}
+
+	@Override
+	@Deprecated
+	public List<CommandBoundary> getAllCommandsHistory(String userSystemID, String userEmail, String userPassword) {
+		throw new GoneException("Version not supported. Please update to 1.4");
 	}
 
 	@Override

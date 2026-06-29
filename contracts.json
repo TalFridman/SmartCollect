@@ -30,7 +30,7 @@
     },
     "createdBy": {
       "userId": {
-        "superapp": "2026b.tal.fridman",
+        "systemID": "2026b.tal.fridman",
         "email": "creator@example.com"
       }
     },
@@ -93,7 +93,7 @@
     "creationTimestamp": "2026-06-08T11:03:53.000Z",
     "invokedBy": {
       "userId": {
-        "superapp": "2026b.tal.fridman",
+        "systemID": "2026b.tal.fridman",
         "email": "user@example.com"
       }
     },

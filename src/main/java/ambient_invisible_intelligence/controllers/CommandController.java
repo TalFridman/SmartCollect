@@ -1,6 +1,5 @@
 package ambient_invisible_intelligence.controllers;
 
-import java.util.List;
 
 import org.springframework.http.MediaType;
 

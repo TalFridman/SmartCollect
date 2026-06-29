@@ -1,6 +1,5 @@
 package ambient_invisible_intelligence.controllers;
 
-import java.util.List;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -70,10 +69,7 @@ public class ObjectController {
 	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
 	        @RequestParam(name = "userEmail", required = true)  String userEmail,
 	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    throw new org.springframework.web.server.ResponseStatusException(
-	        org.springframework.http.HttpStatus.BAD_REQUEST, 
-	        "Deprecated. Please use pagination ('size' and 'page')."
-	    );
+	    return this.objectService.getAllObjects(userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
 	}
 
 	@GetMapping(
@@ -114,9 +110,7 @@ public class ObjectController {
 	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
 	        @RequestParam(name = "userEmail", required = true)  String userEmail,
 	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    throw new org.springframework.web.server.ResponseStatusException(
-	        org.springframework.http.HttpStatus.BAD_REQUEST, "Deprecated. Use pagination."
-	    );
+	    return this.objectService.getChildren(parentSystemID, parentObjectId, userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
 	}
 
 	@GetMapping(
@@ -145,9 +139,7 @@ public class ObjectController {
 	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
 	        @RequestParam(name = "userEmail", required = true)  String userEmail,
 	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    throw new org.springframework.web.server.ResponseStatusException(
-	        org.springframework.http.HttpStatus.BAD_REQUEST, "Deprecated. Use pagination."
-	    );
+	    return this.objectService.getParents(childSystemID, childObjectId, userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
 	}
 
 	@GetMapping(

@@ -34,7 +34,7 @@ public class ObjectEntity {
 	private Date creationTimestamp;
 
 	@ManyToOne
-	@JoinColumn(name = "createdBy")
+	@JoinColumn(name = "createdBy", nullable = false)
 	private UserEntity createdBy;
 
 	@JdbcTypeCode(SqlTypes.JSON)

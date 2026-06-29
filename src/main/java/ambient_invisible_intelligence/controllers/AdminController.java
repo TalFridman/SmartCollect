@@ -68,10 +68,7 @@ public class AdminController {
 	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
 	        @RequestParam(name = "userEmail", required = true) String userEmail,
 	        @RequestParam(name = "userPassword", required = true)String userPassword) {
-	    throw new org.springframework.web.server.ResponseStatusException(
-	        org.springframework.http.HttpStatus.BAD_REQUEST, 
-	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
-	    );
+	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword).toArray(new UserBoundary[0]);
 	}
 
 	@GetMapping(path = {"/users"},
@@ -93,10 +90,7 @@ public class AdminController {
 	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
 	        @RequestParam(name = "userEmail", required = true) String userEmail,
 	        @RequestParam(name = "userPassword", required = true)String userPassword) {
-	    throw new org.springframework.web.server.ResponseStatusException(
-	        org.springframework.http.HttpStatus.BAD_REQUEST, 
-	        "Deprecated endpoint. Please use pagination ('size' and 'page')."
-	    );
+	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword).toArray(new CommandBoundary[0]);
 	}
 
 	@GetMapping(path = {"/commands"},

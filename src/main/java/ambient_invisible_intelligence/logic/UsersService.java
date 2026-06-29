@@ -12,6 +12,9 @@ public interface UsersService {
 
 	public void updateUser(String systemID, String userEmail, String existingPassword, UserBoundary update, String updatedPassword);
 
+	@Deprecated
+	public List<UserBoundary> getAllUsers(String userSystemID, String userEmail, String userPassword);
+
 	public List<UserBoundary> getAllUsers(String userSystemID, String userEmail,
             String userPassword, int size, int page);
 

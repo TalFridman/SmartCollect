@@ -26,7 +26,7 @@ Used for retrieving and displaying user information.
 --------------------------------------------------------------------------------
 2. User Creation Contract (UserWithPasswordBoundary)
 --------------------------------------------------------------------------------
-Used during registration (POST /superapp/users).
+Used during registration (POST /ambient-invisible-intelligence/users).
 
 {
   "email": "user@example.com",
@@ -58,7 +58,7 @@ All entities (Bins, Trucks, Routes) are stored as instances of ObjectBoundary.
   },
   "createdBy": {
     "userId": {
-      "superapp": "2026b.tal.fridman",
+      "systemID": "2026b.tal.fridman",
       "email": "creator@example.com"
     }
   },
@@ -131,7 +131,7 @@ Used when binding a child object to a parent (PUT /.../children).
 --------------------------------------------------------------------------------
 8. Mini-App Command Contract (CommandBoundary)
 --------------------------------------------------------------------------------
-Used to invoke actions on the system (POST /superapp/miniapp/smartcollect).
+Used to invoke actions on the system (POST /ambient-invisible-intelligence/commands).
 
 {
   "commandId": {
@@ -148,7 +148,7 @@ Used to invoke actions on the system (POST /superapp/miniapp/smartcollect).
   "creationTimestamp": "2026-06-08T11:03:53.000Z",
   "invokedBy": {
     "userId": {
-      "superapp": "2026b.tal.fridman",
+      "systemID": "2026b.tal.fridman",
       "email": "user@example.com"
     }
   },

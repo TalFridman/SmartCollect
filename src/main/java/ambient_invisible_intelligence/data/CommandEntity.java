@@ -24,13 +24,13 @@ public class CommandEntity {
 	private String command;
 
 	@ManyToOne
-	@JoinColumn(name = "targetObject")
+	@JoinColumn(name = "targetObject", nullable = false)
 	private ObjectEntity targetObject;
 
 	private Date creationTimestamp;
 
 	@ManyToOne
-	@JoinColumn(name = "invokedBy")
+	@JoinColumn(name = "invokedBy", nullable = false)
 	private UserEntity invokedBy;
 
 	@JdbcTypeCode(SqlTypes.JSON)
