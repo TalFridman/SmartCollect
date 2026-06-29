@@ -17,7 +17,7 @@ public class CommandBoundary {
 	private String command;
 	private TargetObjectIdBoundary targetObject;
 	private ZonedDateTime invocationTimestamp;
-	private InvokeByIdBoundary invokedBy;
+	private UserRefBoundary invokedBy;
 	private Map<String, Object> commandAttributes;
 
 	public CommandBoundary() {
@@ -64,11 +64,11 @@ public class CommandBoundary {
 		this.invocationTimestamp = invocationTimestamp;
 	}
 
-	public InvokeByIdBoundary getInvokedBy() {
+	public UserRefBoundary getInvokedBy() {
 		return invokedBy;
 	}
 
-	public void setInvokedBy(InvokeByIdBoundary invokedBy) {
+	public void setInvokedBy(UserRefBoundary invokedBy) {
 		this.invokedBy = invokedBy;
 	}
 

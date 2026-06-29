@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import ambient_invisible_intelligence.boundaries.CommandIdBoundary;
 import ambient_invisible_intelligence.boundaries.TargetObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
-import ambient_invisible_intelligence.boundaries.InvokeByIdBoundary;
+import ambient_invisible_intelligence.boundaries.UserRefBoundary;
 import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.data.CommandEntity;
@@ -45,7 +45,7 @@ public class CommandConverter {
 		}
 
 		if (entity.getInvokedBy() != null) {
-			InvokeByIdBoundary invokedBy = new InvokeByIdBoundary();
+			UserRefBoundary invokedBy = new UserRefBoundary();
 			UserIdBoundary userId = new UserIdBoundary();
 			userId.setSystemID(entity.getInvokedBy().getSystemID());
 			userId.setEmail(entity.getInvokedBy().getEmail());

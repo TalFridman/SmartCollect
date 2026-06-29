@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.LocationBoundary;
-import ambient_invisible_intelligence.boundaries.CreatedByBoundary;
+import ambient_invisible_intelligence.boundaries.UserRefBoundary;
 import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.data.ObjectEntity;
@@ -38,7 +38,7 @@ public class ObjectConverter {
 		location.setLng(entity.getLng());
 		boundary.setLocation(location);
 		if (entity.getCreatedBy() != null) {
-			CreatedByBoundary createdBy = new CreatedByBoundary();
+			UserRefBoundary createdBy = new UserRefBoundary();
 			UserIdBoundary createdByUserId = new UserIdBoundary();
 			createdByUserId.setSystemID(entity.getCreatedBy().getSystemID());
 			createdByUserId.setEmail(entity.getCreatedBy().getEmail());

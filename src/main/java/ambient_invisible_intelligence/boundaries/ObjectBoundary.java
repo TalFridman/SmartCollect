@@ -19,7 +19,7 @@ public class ObjectBoundary {
 	private String status;
 	private Boolean active;
 	private ZonedDateTime creationTimestamp;
-	private CreatedByBoundary createdBy;
+	private UserRefBoundary createdBy;
 	private LocationBoundary location;
 	private Map<String, Object> objectDetails;
 
@@ -91,11 +91,11 @@ public class ObjectBoundary {
 		this.location = location;
 	}
 
-	public CreatedByBoundary getCreatedBy() {
+	public UserRefBoundary getCreatedBy() {
 		return createdBy;
 	}
 
-	public void setCreatedBy(CreatedByBoundary createdBy) {
+	public void setCreatedBy(UserRefBoundary createdBy) {
 		this.createdBy = createdBy;
 	}
 

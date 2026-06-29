@@ -156,4 +156,77 @@ public class ObjectController {
 	    return this.objectService.getParents(childSystemID, childObjectId,
 	            userSystemID, userEmail, userPassword, size, page).toArray(new ObjectBoundary[0]);
 	}
+
+	@GetMapping(
+			path = {"/search/byAlias/{alias}"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public ObjectBoundary[] searchByAlias(
+	        @PathVariable("alias") String alias,
+	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
+	        @RequestParam(name = "userEmail", required = true)  String userEmail,
+	        @RequestParam(name = "userPassword", required = true) String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.searchByAlias(alias, userSystemID, userEmail, userPassword, size, page)
+	            .toArray(new ObjectBoundary[0]);
+	}
+
+	@GetMapping(
+			path = {"/search/byAliasPattern/{pattern}"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public ObjectBoundary[] searchByAliasPattern(
+	        @PathVariable("pattern") String pattern,
+	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
+	        @RequestParam(name = "userEmail", required = true)  String userEmail,
+	        @RequestParam(name = "userPassword", required = true) String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.searchByAliasPattern(pattern, userSystemID, userEmail, userPassword, size, page)
+	            .toArray(new ObjectBoundary[0]);
+	}
+
+	@GetMapping(
+			path = {"/search/byType/{type}"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public ObjectBoundary[] searchByType(
+	        @PathVariable("type") String type,
+	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
+	        @RequestParam(name = "userEmail", required = true)  String userEmail,
+	        @RequestParam(name = "userPassword", required = true) String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.searchByType(type, userSystemID, userEmail, userPassword, size, page)
+	            .toArray(new ObjectBoundary[0]);
+	}
+
+	@GetMapping(
+			path = {"/search/byStatus/{status}"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public ObjectBoundary[] searchByStatus(
+	        @PathVariable("status") String status,
+	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
+	        @RequestParam(name = "userEmail", required = true)  String userEmail,
+	        @RequestParam(name = "userPassword", required = true) String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.searchByStatus(status, userSystemID, userEmail, userPassword, size, page)
+	            .toArray(new ObjectBoundary[0]);
+	}
+
+	@GetMapping(
+			path = {"/search/byLocation/{lat}/{lng}/{distance}"},
+			produces = {MediaType.APPLICATION_JSON_VALUE})
+	public ObjectBoundary[] searchByLocation(
+	        @PathVariable("lat") double lat,
+	        @PathVariable("lng") double lng,
+	        @PathVariable("distance") double distance,
+	        @RequestParam(name = "units", required = false) String units,
+	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
+	        @RequestParam(name = "userEmail", required = true)  String userEmail,
+	        @RequestParam(name = "userPassword", required = true) String userPassword,
+	        @RequestParam(name = "size", required = false, defaultValue = "20") int size,
+	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
+	    return this.objectService.searchByLocation(lat, lng, distance, units,
+	            userSystemID, userEmail, userPassword, size, page).toArray(new ObjectBoundary[0]);
+	}
 }
