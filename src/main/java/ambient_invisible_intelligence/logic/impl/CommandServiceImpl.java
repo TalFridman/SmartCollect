@@ -3,10 +3,14 @@ package ambient_invisible_intelligence.logic.impl;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
@@ -48,6 +52,7 @@ public class CommandServiceImpl implements CommandsService {
 	}
 
 	@Override
+	@Transactional
 	public List<Object> invokeCommand(CommandBoundary command, String userPassword) {
 		if (command == null) {
 			throw new BadRequestException("Command must not be null");
@@ -93,6 +98,10 @@ public class CommandServiceImpl implements CommandsService {
 		if (!Boolean.TRUE.equals(objectEntity.getActive())) {
 			throw new NotFoundException("Object not found");
 		}
+
+		//Added now check with tom!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+		// Apply the side effects of this command on the related objects.
+		applyCommandEffects(command.getCommand(), objectEntity, command.getCommandAttributes());
 
 		// Generate command ID and save
 		String generatedCommandId = "" + this.commandCounter.getAndIncrement();
@@ -144,5 +153,147 @@ public class CommandServiceImpl implements CommandsService {
 		if (value == null || value.trim().isEmpty()) {
 			throw new BadRequestException(fieldName + " must not be null or empty");
 		}
+	}
+
+	private void applyCommandEffects(String commandName, ObjectEntity target, Map<String, Object> attrs) {
+		switch (commandName) {
+			case "BinCollected" -> applyBinCollected(target, attrs);
+			case "BinErrorReported" -> applyBinErrorReported(target, attrs);
+			case "TruckArrivedAtDepot" -> applyTruckArrivedAtDepot(target, attrs);
+			default -> { /* unknown command: no side effects, just logged */ }
+		}
+	}
+
+	private void applyBinCollected(ObjectEntity bin, Map<String, Object> attrs) {
+		Object collectedAt = attrs != null ? attrs.get("collectedAt") : null;
+		Object collectedWeightObj = attrs != null ? attrs.get("collectedWeight") : null;
+		double collectedWeight = collectedWeightObj instanceof Number n ? n.doubleValue() : 0;
+
+		// Update the bin
+		Map<String, Object> binAttrs = new HashMap<>(bin.getMoreAttributes());
+		binAttrs.put("fillLevel", 0);
+		binAttrs.put("lastCollected", collectedAt);
+		binAttrs.put("errorStatus", null);
+		bin.setMoreAttributes(binAttrs);
+		this.objectRepository.save(bin);
+
+		// Find the bin's route (the route is a parent of the bin)
+		ObjectEntity route = findParentByType(bin, "ROUTE");
+		if (route == null) {
+			throw new BadRequestException("Bin is not bound to any route");
+		}
+		String binUUID = uuidOf(bin);
+		Map<String, Object> routeAttrs = new HashMap<>(route.getMoreAttributes());
+		@SuppressWarnings("unchecked")
+		List<Object> completedBinIds = new java.util.ArrayList<>(
+				(List<Object>) routeAttrs.getOrDefault("completedBinIds", new java.util.ArrayList<>()));
+		if (!completedBinIds.contains(binUUID)) {
+			completedBinIds.add(binUUID);
+		}
+		routeAttrs.put("completedBinIds", completedBinIds);
+		route.setMoreAttributes(routeAttrs);
+		this.objectRepository.save(route);
+
+		// Find the route's truck (by assignedTruckId)
+		Object truckIdObj = routeAttrs.get("assignedTruckId");
+		if (truckIdObj == null) {
+			throw new BadRequestException("Route has no assigned truck");
+		}
+		ObjectEntity truck = this.objectRepository.findById(this.systemID + "#" + truckIdObj)
+				.orElseThrow(() -> new BadRequestException("Assigned truck does not exist"));
+		Map<String, Object> truckAttrs = new HashMap<>(truck.getMoreAttributes());
+		double currentLoad = numberOf(truckAttrs.get("currentLoad"));
+		long collectedCount = (long) numberOf(truckAttrs.get("collectedCount"));
+		truckAttrs.put("currentLoad", currentLoad + collectedWeight);
+		truckAttrs.put("collectedCount", collectedCount + 1);
+		truck.setMoreAttributes(truckAttrs);
+		this.objectRepository.save(truck);
+	}
+
+	private void applyBinErrorReported(ObjectEntity bin, Map<String, Object> attrs) {
+		Object errorType = attrs != null ? attrs.get("errorType") : null;
+
+		Map<String, Object> binAttrs = new HashMap<>(bin.getMoreAttributes());
+		binAttrs.put("errorStatus", errorType);
+		binAttrs.put("status", "maintenance");
+		bin.setMoreAttributes(binAttrs);
+		this.objectRepository.save(bin);
+
+		ObjectEntity route = findParentByType(bin, "ROUTE");
+		if (route == null) {
+			throw new BadRequestException("Bin is not bound to any route");
+		}
+		String binUUID = uuidOf(bin);
+		Map<String, Object> routeAttrs = new HashMap<>(route.getMoreAttributes());
+		routeAttrs.put("binIds", removeFromList(routeAttrs.get("binIds"), binUUID));
+		routeAttrs.put("completedBinIds", removeFromList(routeAttrs.get("completedBinIds"), binUUID));
+		route.setMoreAttributes(routeAttrs);
+		this.objectRepository.save(route);
+	}
+
+	private void applyTruckArrivedAtDepot(ObjectEntity target, Map<String, Object> attrs) {
+		Object arrivedAt = attrs != null ? attrs.get("arrivedAt") : null;
+
+		ObjectEntity route;
+		ObjectEntity truck;
+		if ("ROUTE".equals(target.getType())) {
+			route = target;
+			Object truckIdObj = route.getMoreAttributes().get("assignedTruckId");
+			truck = truckIdObj == null ? null
+					: this.objectRepository.findById(this.systemID + "#" + truckIdObj).orElse(null);
+		} else {
+			truck = target;
+			route = findRouteByTruck(truck);
+		}
+
+		if (route != null) {
+			Map<String, Object> routeAttrs = new HashMap<>(route.getMoreAttributes());
+			routeAttrs.put("status", "returning");
+			routeAttrs.put("completedAt", arrivedAt);
+			route.setMoreAttributes(routeAttrs);
+			this.objectRepository.save(route);
+		}
+
+		if (truck != null) {
+			Map<String, Object> truckAttrs = new HashMap<>(truck.getMoreAttributes());
+			truckAttrs.put("status", "returning");
+			truck.setMoreAttributes(truckAttrs);
+			this.objectRepository.save(truck);
+		}
+	}
+
+// ── helpers ──────────────────────────────────────────────────────────────
+
+	private ObjectEntity findParentByType(ObjectEntity child, String type) {
+		return child.getParents().stream()
+				.filter(p -> type.equals(p.getType()))
+				.findFirst()
+				.orElse(null);
+	}
+
+	private ObjectEntity findRouteByTruck(ObjectEntity truck) {
+		String truckUUID = uuidOf(truck);
+		return this.objectRepository.findAll().stream()
+				.filter(o -> "ROUTE".equals(o.getType()))
+				.filter(o -> truckUUID.equals(String.valueOf(o.getMoreAttributes().get("assignedTruckId"))))
+				.findFirst()
+				.orElse(null);
+	}
+
+	private String uuidOf(ObjectEntity entity) {
+		String id = entity.getId();
+		return id != null && id.contains("#") ? id.split("#")[1] : id;
+	}
+
+	@SuppressWarnings("unchecked")
+	private List<Object> removeFromList(Object listObj, Object valueToRemove) {
+		List<Object> list = new java.util.ArrayList<>(
+				listObj instanceof List ? (List<Object>) listObj : List.of());
+		list.remove(valueToRemove);
+		return list;
+	}
+
+	private double numberOf(Object value) {
+		return value instanceof Number n ? n.doubleValue() : 0;
 	}
 }
