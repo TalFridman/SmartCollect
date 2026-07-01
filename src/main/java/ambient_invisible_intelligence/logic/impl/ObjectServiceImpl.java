@@ -15,6 +15,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.UserIdBoundary;
@@ -38,6 +40,9 @@ public class ObjectServiceImpl implements ObjectsService {
 	private AuthService authService;
 	private String systemID;
 	private Log logger = LogFactory.getLog(ObjectServiceImpl.class);
+
+	@PersistenceContext
+	private EntityManager entityManager;
 
 	public ObjectServiceImpl(
 			ObjectRepository objectRepository,
@@ -231,6 +236,7 @@ public class ObjectServiceImpl implements ObjectsService {
 	@Transactional(readOnly = false)
 	public void deleteAllObjects(String userSystemID, String userEmail, String userPassword){
 		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
+		this.entityManager.createNativeQuery("DELETE FROM object_relations").executeUpdate();
 		this.objectRepository.deleteAll();
 	}
 
