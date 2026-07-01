@@ -60,17 +60,6 @@ public class AdminController {
 	    this.commandService.deleteAllCommands(userSystemID, userEmail, userPassword);
 	}
 
-	@Deprecated
-	@GetMapping(path = {"/users"},
-			params = {"!size", "!page"},
-			produces = {MediaType.APPLICATION_JSON_VALUE})
-	public UserBoundary[] exportAllUsersDeprecated(
-	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
-	        @RequestParam(name = "userEmail", required = true) String userEmail,
-	        @RequestParam(name = "userPassword", required = true)String userPassword) {
-	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword).toArray(new UserBoundary[0]);
-	}
-
 	@GetMapping(path = {"/users"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public UserBoundary[] exportAllUsers(
@@ -82,16 +71,6 @@ public class AdminController {
 	    return this.userService.getAllUsers(userSystemID, userEmail, userPassword, size, page).toArray(new UserBoundary[0]);
 	}
 
-	@Deprecated
-	@GetMapping(path = {"/commands"},
-			params = {"!size", "!page"},
-			produces = {MediaType.APPLICATION_JSON_VALUE})
-	public CommandBoundary[] exportAllCommandsDeprecated(
-	        @RequestParam(name = "userSystemID", required = true)String userSystemID,
-	        @RequestParam(name = "userEmail", required = true) String userEmail,
-	        @RequestParam(name = "userPassword", required = true)String userPassword) {
-	    return this.commandService.getAllCommandsHistory(userSystemID, userEmail, userPassword).toArray(new CommandBoundary[0]);
-	}
 
 	@GetMapping(path = {"/commands"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})

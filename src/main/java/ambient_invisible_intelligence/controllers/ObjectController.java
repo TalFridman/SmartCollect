@@ -61,17 +61,6 @@ public class ObjectController {
 	            .orElseThrow(() -> new NotFoundException("Object does not exist"));
 	}
 
-	@Deprecated
-	@GetMapping(
-			params = {"!size", "!page"},
-			produces = {MediaType.APPLICATION_JSON_VALUE})
-	public ObjectBoundary[] getAllObjectsDeprecated(
-	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
-	        @RequestParam(name = "userEmail", required = true)  String userEmail,
-	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    return this.objectService.getAllObjects(userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
-	}
-
 	@GetMapping(
 			produces = {MediaType.APPLICATION_JSON_VALUE})
 	public ObjectBoundary[] getAllObjects(
@@ -98,21 +87,7 @@ public class ObjectController {
 	    this.objectService.bindObjects(parentSystemID, parentObjectId, childSystemID, childObjectId,
 	            userSystemID, userEmail, userPassword);
 	}
-
-	@Deprecated
-	@GetMapping(
-			path = {"/{parentSystemID}/{parentObjectId}/children"},
-			params = {"!size", "!page"},
-			produces = {MediaType.APPLICATION_JSON_VALUE})
-	public ObjectBoundary[] getChildrenDeprecated(
-	        @PathVariable("parentSystemID") String parentSystemID,
-	        @PathVariable("parentObjectId") String parentObjectId,
-	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
-	        @RequestParam(name = "userEmail", required = true)  String userEmail,
-	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    return this.objectService.getChildren(parentSystemID, parentObjectId, userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
-	}
-
+	
 	@GetMapping(
 			path = {"/{parentSystemID}/{parentObjectId}/children"},
 			produces = {MediaType.APPLICATION_JSON_VALUE})
@@ -126,20 +101,6 @@ public class ObjectController {
 	        @RequestParam(name = "page", required = false, defaultValue = "0") int page) {
 	    return this.objectService.getChildren(parentSystemID, parentObjectId,
 	            userSystemID, userEmail, userPassword, size, page).toArray(new ObjectBoundary[0]);
-	}
-
-	@Deprecated
-	@GetMapping(
-			path = {"/{childSystemID}/{childObjectId}/parents"},
-			params = {"!size", "!page"},
-			produces = {MediaType.APPLICATION_JSON_VALUE})
-	public ObjectBoundary[] getParentsDeprecated(
-	        @PathVariable("childSystemID") String childSystemID,
-	        @PathVariable("childObjectId") String childObjectId,
-	        @RequestParam(name = "userSystemID", required = true) String userSystemID,
-	        @RequestParam(name = "userEmail", required = true)  String userEmail,
-	        @RequestParam(name = "userPassword", required = true) String userPassword) {
-	    return this.objectService.getParents(childSystemID, childObjectId, userSystemID, userEmail, userPassword).toArray(new ObjectBoundary[0]);
 	}
 
 	@GetMapping(
