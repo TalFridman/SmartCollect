@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -136,7 +137,7 @@ public class CommandServiceImpl implements CommandsService {
 	        String userPassword, int size, int page) {
 		this.authService.requireAdmin(userSystemID, userEmail, userPassword);
 
-		return this.commandRepository.findAllBy(PageRequest.of(page, size))
+		return this.commandRepository.findAllBy(PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp"))))
 				.stream()
 				.map(this.commandConverter::toBoundary)
 				.toList();

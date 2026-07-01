@@ -11,6 +11,7 @@ import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -209,7 +210,7 @@ public class ObjectServiceImpl implements ObjectsService {
             String userPassword, int size, int page) {
 		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findAllByActive(true, pageable)
@@ -290,7 +291,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			throw new NotFoundException("Object not found");
 		}
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findActiveChildrenByParentId(parentInternalId, pageable)
@@ -325,7 +326,7 @@ public class ObjectServiceImpl implements ObjectsService {
 
 		String childInternalId = childSystemID + "#" + childObjectId;
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			ObjectEntity childEntity = this.objectRepository.findById(childInternalId)
@@ -356,7 +357,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			int size, int page) {
 		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findAllByAliasAndActive(alias, true, pageable)
@@ -378,7 +379,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			int size, int page) {
 		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findAllByAliasLikeAndActive("%" + pattern + "%", true, pageable)
@@ -400,7 +401,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			int size, int page) {
 		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findAllByTypeAndActive(type, true, pageable)
@@ -422,7 +423,7 @@ public class ObjectServiceImpl implements ObjectsService {
 			int size, int page) {
 		UserEntity user = this.authService.requireNonAdmin(userSystemID, userEmail, userPassword);
 
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findAllByStatusAndActive(status, true, pageable)
@@ -462,7 +463,7 @@ public class ObjectServiceImpl implements ObjectsService {
 				deltaLng = distance;
 				break;
 		}
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by("id").and(Sort.by("creationTimestamp")));
 
 		if (user.getRole() == UserRole.END_USER) {
 			return this.objectRepository.findActiveByLocationSquare(
