@@ -163,6 +163,17 @@ public class ObjectApiClient {
                         .extract().as(ObjectBody[].class));
     }
 
+    public Response searchByAliasRaw(String alias, String userSystemId, String userEmail,
+                                     String userPassword, int size, int page) {
+        return given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .queryParam("size", size)
+                .queryParam("page", page)
+                .when().get("/objects/search/byAlias/{alias}", alias);
+    }
+
     public List<ObjectBody> searchByAliasPattern(String pattern, String userSystemId, String userEmail,
                                                   String userPassword, int size, int page) {
         return Arrays.asList(
@@ -175,6 +186,17 @@ public class ObjectApiClient {
                         .when().get("/objects/search/byAliasPattern/{pattern}", pattern)
                         .then().statusCode(200)
                         .extract().as(ObjectBody[].class));
+    }
+
+    public Response searchByAliasPatternRaw(String pattern, String userSystemId, String userEmail,
+                                            String userPassword, int size, int page) {
+        return given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .queryParam("size", size)
+                .queryParam("page", page)
+                .when().get("/objects/search/byAliasPattern/{pattern}", pattern);
     }
 
     public List<ObjectBody> searchByType(String type, String userSystemId, String userEmail,
@@ -191,6 +213,17 @@ public class ObjectApiClient {
                         .extract().as(ObjectBody[].class));
     }
 
+    public Response searchByTypeRaw(String type, String userSystemId, String userEmail,
+                                    String userPassword, int size, int page) {
+        return given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .queryParam("size", size)
+                .queryParam("page", page)
+                .when().get("/objects/search/byType/{type}", type);
+    }
+
     public List<ObjectBody> searchByStatus(String status, String userSystemId, String userEmail,
                                            String userPassword, int size, int page) {
         return Arrays.asList(
@@ -203,6 +236,17 @@ public class ObjectApiClient {
                         .when().get("/objects/search/byStatus/{status}", status)
                         .then().statusCode(200)
                         .extract().as(ObjectBody[].class));
+    }
+
+    public Response searchByStatusRaw(String status, String userSystemId, String userEmail,
+                                      String userPassword, int size, int page) {
+        return given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .queryParam("size", size)
+                .queryParam("page", page)
+                .when().get("/objects/search/byStatus/{status}", status);
     }
 
     public List<ObjectBody> searchByLocation(double lat, double lng, double distance, String units,
@@ -219,5 +263,28 @@ public class ObjectApiClient {
                 req.when().get("/objects/search/byLocation/{lat}/{lng}/{distance}", lat, lng, distance)
                         .then().statusCode(200)
                         .extract().as(ObjectBody[].class));
+    }
+
+    public Response searchByLocationRaw(double lat, double lng, double distance, String units,
+                                        String userSystemId, String userEmail, String userPassword,
+                                        int size, int page) {
+        var req = given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .queryParam("size", size)
+                .queryParam("page", page);
+        if (units != null) req = req.queryParam("units", units);
+        return req.when().get("/objects/search/byLocation/{lat}/{lng}/{distance}", lat, lng, distance);
+    }
+
+    public Response bindObjectsRaw(String parentSysId, String parentObjId, ObjectChildId child,
+                                   String userSystemId, String userEmail, String userPassword) {
+        return given()
+                .queryParam("userSystemID", userSystemId)
+                .queryParam("userEmail", userEmail)
+                .queryParam("userPassword", userPassword)
+                .body(child)
+                .when().put("/objects/{parentSysId}/{parentObjId}/children", parentSysId, parentObjId);
     }
 }

@@ -20,6 +20,14 @@ public class AdminApiClient {
                 .then().statusCode(200);
     }
 
+    public Response deleteAllUsersRaw(String systemId, String email, String password) {
+        return given()
+                .queryParam("userSystemID", systemId)
+                .queryParam("userEmail", email)
+                .queryParam("userPassword", password)
+                .when().delete("/admin/users");
+    }
+
     public void deleteAllObjects(String systemId, String email, String password) {
         given()
                 .queryParam("userSystemID", systemId)
@@ -29,6 +37,14 @@ public class AdminApiClient {
                 .then().statusCode(200);
     }
 
+    public Response deleteAllObjectsRaw(String systemId, String email, String password) {
+        return given()
+                .queryParam("userSystemID", systemId)
+                .queryParam("userEmail", email)
+                .queryParam("userPassword", password)
+                .when().delete("/admin/objects");
+    }
+
     public void deleteAllCommands(String systemId, String email, String password) {
         given()
                 .queryParam("userSystemID", systemId)
@@ -36,6 +52,14 @@ public class AdminApiClient {
                 .queryParam("userPassword", password)
                 .when().delete("/admin/commands")
                 .then().statusCode(200);
+    }
+
+    public Response deleteAllCommandsRaw(String systemId, String email, String password) {
+        return given()
+                .queryParam("userSystemID", systemId)
+                .queryParam("userEmail", email)
+                .queryParam("userPassword", password)
+                .when().delete("/admin/commands");
     }
 
     public List<UserResponse> getAllUsers(String systemId, String email, String password,
