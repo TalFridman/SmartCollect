@@ -24,7 +24,7 @@ public class CommandApiConfig {
 		this.apiHeader = apiHeader;
 	}
 
-	@Value("${spring.mvc.apiversion.default:1.3}")
+	@Value("${spring.mvc.apiversion.default:1.4}")
 	public void setDefaultVersion(String defaultVersion) {
 		this.defaultVersion = defaultVersion;
 	}

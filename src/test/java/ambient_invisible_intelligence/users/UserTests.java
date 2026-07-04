@@ -2,133 +2,228 @@ package ambient_invisible_intelligence.users;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
-import java.util.stream.IntStream;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.context.annotation.Import;
 
-import ambient_invisible_intelligence.TestContainersConfiguration;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
 import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
-import ambient_invisible_intelligence.rest.AdminApi;
-import ambient_invisible_intelligence.rest.UserApi;
+import ambient_invisible_intelligence.support.BaseIntegrationTest;
+import ambient_invisible_intelligence.support.TestConstants;
 
-@Import(TestContainersConfiguration.class)
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
-class UserTests {
-
-	private UserApi userApi;
-	private AdminApi adminApi;
-
-	@Autowired
-	public void setApis(UserApi userApi, AdminApi adminApi) {
-		this.userApi = userApi;
-		this.adminApi = adminApi;
-	}
-
-	@BeforeEach
-	public void setup() {
-		this.adminApi.deleteAllUsers();
-	}
-
-	@AfterEach
-	public void tearDown() {
-		this.adminApi.deleteAllUsers();
-	}
+/**
+ * Sprint 4 coverage for the Users API: field validation, password rules,
+ * login, and the update restrictions on the immutable systemID/email key.
+ */
+class UserTests extends BaseIntegrationTest {
 
 	@Test
 	void contextLoads() {
 	}
 
 	@Test
-	public void testCreateUserAndLoginByEmail() throws Exception {
-		// Given: the server is up and running
+	void testCreateUserSucceedsAndAssignsSystemID() {
+		UserBoundary created = createUser("alice@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Alice", "alice.png");
 
-		// When: I POST a new User
-		UserWithPasswordBoundary newUser = new UserWithPasswordBoundary(
-				"test@example.com", "Passw0rd!", "END_USER", "TestUser", "avatar.png");
-
-		UserBoundary created = this.userApi.createUser(newUser);
-
-		// Then: the user can be retrieved via login and matches what was created
-		String systemID = (String) created.getUserId().get("systemID");
-		assertThat(this.userApi.login(systemID, "test@example.com", "Passw0rd!"))
-				.usingRecursiveComparison()
-				.isEqualTo(created);
+		assertThat(created.getUserId().getSystemID()).isNotBlank();
+		assertThat(created.getUserId().getEmail()).isEqualTo("alice@example.com");
+		assertThat(created.getRole()).isEqualTo("END_USER");
+		assertThat(created.getUsername()).isEqualTo("Alice");
+		assertThat(created.getAvatar()).isEqualTo("alice.png");
 	}
 
 	@Test
-	public void testCreateManyUsersAndGetThemAll() throws Exception {
-		// Given: the server is up and running
-		//        And 5 users are created on the server
-		List<UserBoundary> expected =
-				IntStream.range(0, 5)
-				.mapToObj(i -> this.userApi.createUser(
-						new UserWithPasswordBoundary(
-								"user" + i + "@example.com",
-								"Passw0rd!",
-								"END_USER",
-								"User " + i,
-								"avatar" + i + ".png"
-						)))
-				.toList();
-
-		// When: I GET all users from the admin endpoint
-		// Then: all 5 users are returned
-		assertThat(this.adminApi.exportAllUsers())
-				.usingRecursiveFieldByFieldElementComparator()
-				.containsExactlyInAnyOrderElementsOf(expected);
+	void testCreateUserWithMissingUsernameFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"noname@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", null, "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
 	}
 
 	@Test
-	public void testUpdateUserAndValidateItIsModifiedInDB() throws Exception {
-		// Given: the server contains a user with username "OriginalName"
-		UserBoundary created = this.userApi.createUser(
-				new UserWithPasswordBoundary(
-						"update@example.com", "Passw0rd!", "END_USER", "OriginalName", "avatar.png"));
+	void testCreateUserWithBlankUsernameFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"blankname@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "   ", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
 
-		String systemID = (String) created.getUserId().get("systemID");
+	@Test
+	void testCreateUserWithMissingAvatarFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"noavatar@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "NoAvatar", null);
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
 
-		// When: I PUT an update with a new username
+	@Test
+	void testCreateUserWithBlankAvatarFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"blankavatar@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "BlankAvatar", "   ");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithMissingRoleFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"norole@example.com", TestConstants.DEFAULT_PASSWORD, null, "NoRole", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithInvalidRoleFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"badrole@example.com", TestConstants.DEFAULT_PASSWORD, "SUPERADMIN", "BadRole", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithInvalidEmailFormatFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"not-an-email", TestConstants.DEFAULT_PASSWORD, "END_USER", "BadEmail", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithShortPasswordFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"shortpwd@example.com", "a1!", "END_USER", "ShortPwd", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithPasswordMissingDigitFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"nodigit@example.com", "Password!", "END_USER", "NoDigit", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithPasswordMissingSpecialCharFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"nospecial@example.com", "Password1", "END_USER", "NoSpecial", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateDuplicateUserFails() {
+		createUser("dup@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Dup", "avatar.png");
+
+		UserWithPasswordBoundary duplicate = new UserWithPasswordBoundary(
+				"dup@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Dup2", "avatar2.png");
+		assertStatus(400, () -> this.userApi.createUser(duplicate));
+	}
+
+	@Test
+	void testLoginWithCorrectCredentialsSucceeds() {
+		UserBoundary created = createUser("login@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Login", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserBoundary loggedIn = this.userApi.login(systemID, "login@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(loggedIn.getUserId().getEmail()).isEqualTo("login@example.com");
+		assertThat(loggedIn.getUsername()).isEqualTo("Login");
+	}
+
+	@Test
+	void testLoginWithWrongPasswordFails() {
+		UserBoundary created = createUser("wrongpwd@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "WrongPwd", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		assertStatus(401, () -> this.userApi.login(systemID, "wrongpwd@example.com", "SomeOther1!"));
+	}
+
+	@Test
+	void testLoginWithNonExistingUserFails() {
+		assertStatus(401, () -> this.userApi.login(TestConstants.SYSTEM_ID, "ghost@example.com", TestConstants.DEFAULT_PASSWORD));
+	}
+
+	@Test
+	void testUpdateUsernameAndAvatarSucceeds() {
+		UserBoundary created = createUser("update@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "OldName", "old.png");
+		String systemID = created.getUserId().getSystemID();
+
 		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
-		update.setUsername("UpdatedName");
-		this.userApi.updateUser(systemID, "update@example.com", "Passw0rd!", update);
+		update.setUsername("NewName");
+		update.setAvatar("new.png");
+		this.userApi.updateUser(systemID, "update@example.com", TestConstants.DEFAULT_PASSWORD, update);
 
-		// Then: the user's username is updated in DB
-		assertThat(this.userApi.login(systemID, "update@example.com", "Passw0rd!"))
-				.extracting(UserBoundary::getUsername)
-				.isEqualTo("UpdatedName");
-	}
-	
-	@Test
-	public void testCreateUserWithBlankUsernameFails() throws Exception {
-		UserWithPasswordBoundary user = new UserWithPasswordBoundary(
-				"blankusername@example.com", "Passw0rd!", "END_USER", "   ", "avatar.png");
-
-		try {
-			this.userApi.createUser(user);
-			assertThat(false).isTrue();
-		} catch (Exception e) {
-			assertThat(e.getMessage()).contains("400");
-		}
+		UserBoundary reloaded = this.userApi.login(systemID, "update@example.com", TestConstants.DEFAULT_PASSWORD);
+		assertThat(reloaded.getUsername()).isEqualTo("NewName");
+		assertThat(reloaded.getAvatar()).isEqualTo("new.png");
 	}
 
 	@Test
-	public void testCreateUserWithBlankAvatarFails() throws Exception {
-		UserWithPasswordBoundary user = new UserWithPasswordBoundary(
-				"blankavatar@example.com", "Passw0rd!", "END_USER", "User", "   ");
+	void testUpdateWithWrongPasswordFails() {
+		UserBoundary created = createUser("updatewrong@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
 
-		try {
-			this.userApi.createUser(user);
-			assertThat(false).isTrue();
-		} catch (Exception e) {
-			assertThat(e.getMessage()).contains("400");
-		}
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setUsername("ShouldNotApply");
+		assertStatus(401, () -> this.userApi.updateUser(systemID, "updatewrong@example.com", "IncorrectPass1!", update));
+	}
+
+	@Test
+	void testUpdateCannotChangeEmailOrSystemID() {
+		UserBoundary created = createUser("immutable@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setEmail("hijacked@example.com");
+		update.setUsername("StillMe");
+		this.userApi.updateUser(systemID, "immutable@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		UserBoundary reloaded = this.userApi.login(systemID, "immutable@example.com", TestConstants.DEFAULT_PASSWORD);
+		assertThat(reloaded.getUserId().getEmail()).isEqualTo("immutable@example.com");
+		assertThat(reloaded.getUsername()).isEqualTo("StillMe");
+
+		assertStatus(401, () -> this.userApi.login(systemID, "hijacked@example.com", TestConstants.DEFAULT_PASSWORD));
+	}
+
+	@Test
+	void testUpdateWithBlankUsernameFails() {
+		UserBoundary created = createUser("blankupdate@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setUsername("   ");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "blankupdate@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateWithInvalidRoleFails() {
+		UserBoundary created = createUser("badroleupdate@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setRole("NOT_A_ROLE");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "badroleupdate@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateRoleFromEndUserToOperatorTakesEffect() {
+		UserBoundary created = createUser("promote@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setRole("OPERATOR");
+		this.userApi.updateUser(systemID, "promote@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		UserBoundary promoted = this.userApi.login(systemID, "promote@example.com", TestConstants.DEFAULT_PASSWORD);
+		assertThat(promoted.getRole()).isEqualTo("OPERATOR");
+
+		// Now promoted user can exercise OPERATOR-only behavior: creating an object.
+		assertThat(createObjectAs(promoted, "Bin", "PromotedBin", "ACTIVE", true).getAlias())
+				.isEqualTo("PromotedBin");
+	}
+
+	@Test
+	void testUpdatePasswordChangesLoginCredential() {
+		UserBoundary created = createUser("changepwd@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setPassword("NewPass1!");
+		this.userApi.updateUser(systemID, "changepwd@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		assertStatus(401, () -> this.userApi.login(systemID, "changepwd@example.com", TestConstants.DEFAULT_PASSWORD));
+
+		UserBoundary reloaded = this.userApi.login(systemID, "changepwd@example.com", "NewPass1!");
+		assertThat(reloaded.getUserId().getEmail()).isEqualTo("changepwd@example.com");
 	}
 }

@@ -2,205 +2,376 @@ package ambient_invisible_intelligence.commands;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.ZonedDateTime;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.context.annotation.Import;
 
-import ambient_invisible_intelligence.TestContainersConfiguration;
 import ambient_invisible_intelligence.boundaries.CommandBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
+import ambient_invisible_intelligence.boundaries.ObjectChildIdBoundary;
+import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
+import ambient_invisible_intelligence.boundaries.TargetObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
-import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
-import ambient_invisible_intelligence.rest.AdminApi;
-import ambient_invisible_intelligence.rest.CommandApi;
-import ambient_invisible_intelligence.rest.ObjectApi;
-import ambient_invisible_intelligence.rest.UserApi;
+import ambient_invisible_intelligence.boundaries.UserRefBoundary;
+import ambient_invisible_intelligence.support.BaseIntegrationTest;
+import ambient_invisible_intelligence.support.TestConstants;
 
-@Import(TestContainersConfiguration.class)
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
-class CommandTests {
-
-	private UserApi userApi;
-	private ObjectApi objectApi;
-	private CommandApi commandApi;
-	private AdminApi adminApi;
-	private RecursiveComparisonConfiguration config;
-
-	private UserBoundary testUser;
-	private ObjectBoundary testObject;
-
-	@Autowired
-	public void setApis(UserApi userApi, ObjectApi objectApi, CommandApi commandApi, AdminApi adminApi) {
-		this.userApi = userApi;
-		this.objectApi = objectApi;
-		this.commandApi = commandApi;
-		this.adminApi = adminApi;
-		this.config = new RecursiveComparisonConfiguration();
-		this.config.registerComparatorForType((t1, t2) -> {
-			long l = t1.toInstant().toEpochMilli() - t2.toInstant().toEpochMilli();
-			if (l > 0L)
-				return 1;
-			else if (l < 0L)
-				return -1;
-			else
-				return 0;
-		}, ZonedDateTime.class);
-	}
-
-	@BeforeEach
-	public void setup() {
-		this.adminApi.deleteAllCommands();
-		this.adminApi.deleteAllObjects();
-		this.adminApi.deleteAllUsers();
-
-		// Commands require an existing user and an existing object
-		this.testUser = this.userApi.createUser(
-				new UserWithPasswordBoundary(
-						"invoker@example.com", "Passw0rd!", "END_USER", "Invoker", "avatar.png"));
-
-		String systemID = (String) this.testUser.getUserId().get("systemID");
-
-		Map<String, Object> userId = new HashMap<>();
-		userId.put("systemID", systemID);
-		userId.put("email", "invoker@example.com");
-
-		Map<String, Object> createdBy = new HashMap<>();
-		createdBy.put("userId", userId);
-
-		ObjectBoundary obj = new ObjectBoundary();
-		obj.setType("Device");
-		obj.setAlias("TestDevice");
-		obj.setStatus("ACTIVE");
-		obj.setActive(true);
-		obj.setCreatedBy(createdBy);
-		obj.setMoreAttributes(Collections.emptyMap());
-
-		this.testObject = this.objectApi.createObject(obj);
-	}
-
-	@AfterEach
-	public void tearDown() {
-		this.adminApi.deleteAllCommands();
-		this.adminApi.deleteAllObjects();
-		this.adminApi.deleteAllUsers();
-	}
-
-	private CommandBoundary buildCommand(String commandName) {
-		String systemID = (String) this.testUser.getUserId().get("systemID");
-		String objectUUID = (String) this.testObject.getObjectId().get("id");
-		String objectSystemID = (String) this.testObject.getObjectId().get("systemID");
-
-		Map<String, Object> userId = new HashMap<>();
-		userId.put("systemID", systemID);
-		userId.put("email", "invoker@example.com");
-
-		Map<String, Object> invokedBy = new HashMap<>();
-		invokedBy.put("userId", userId);
-
-		Map<String, Object> objectIdMap = new HashMap<>();
-		objectIdMap.put("systemID", objectSystemID);
-		objectIdMap.put("objectId", objectUUID);
-
-		Map<String, Object> targetObject = new HashMap<>();
-		targetObject.put("objectId", objectIdMap);
-
-		CommandBoundary cmd = new CommandBoundary();
-		cmd.setCommand(commandName);
-		cmd.setInvokedBy(invokedBy);
-		cmd.setTargetObject(targetObject);
-		cmd.setCommandAttributes(Collections.singletonMap("key", "value"));
-		return cmd;
-	}
+/**
+ * Sprint 4 coverage for Command invocation: END_USER-only invocation, the
+ * active-object requirement, validation, the BinCollected/BinErrorReported/
+ * TruckArrivedAtDepot side effects on the object graph, unknown-command
+ * pass-through, admin-only history/delete, and the 410 Gone deprecation.
+ */
+class CommandTests extends BaseIntegrationTest {
 
 	@Test
 	void contextLoads() {
 	}
 
+	private ObjectBoundary createObjectWithDetails(UserBoundary operator, String type, String alias, String status,
+			boolean active, Map<String, Object> details) {
+		ObjectBoundary object = buildObject(operator, type, alias, status, active);
+		object.setObjectDetails(details);
+		return this.objectApi.createObject(TestConstants.DEFAULT_PASSWORD, object);
+	}
+
+	private void bindChild(UserBoundary operator, ObjectBoundary parent, ObjectBoundary child) {
+		ObjectChildIdBoundary ref = new ObjectChildIdBoundary();
+		ref.setChildId(child.getObjectId());
+		this.objectApi.bindObjects(parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, ref);
+	}
+
+	private ObjectBoundary reload(UserBoundary operator, ObjectBoundary object) {
+		return this.objectApi.getObject(object.getObjectId().getSystemID(), object.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD);
+	}
+
 	@Test
-	public void testInvokeCommandAndVerifyItIsStoredInHistory() throws Exception {
-		// Given: the server is up, a user and an object exist
+	void testInvokeCommandAsEndUserSucceedsAndIsStoredInHistory() {
+		UserBoundary operator = createOperator("operator1@example.com");
+		UserBoundary endUser = createEndUser("enduser1@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device1", "ACTIVE", true);
 
-		// When: I POST a command
-		List<CommandBoundary> result = this.commandApi.invokeCommand(buildCommand("activate"));
+		List<CommandBoundary> result = this.commandApi.invokeCommand(
+				TestConstants.DEFAULT_PASSWORD, buildCommand(endUser, target, "activate", Map.of("key", "value")));
 
-		// Then: the response contains the invoked command
 		assertThat(result).hasSize(1);
 		assertThat(result.get(0).getCommand()).isEqualTo("activate");
+		assertThat(result.get(0).getCommandId().getCommandId()).isNotBlank();
 
-		// And: it is stored in the admin command history
-		assertThat(this.adminApi.exportAllCommands())
-				.hasSize(1)
-				.usingRecursiveFieldByFieldElementComparator(this.config)
-				.containsExactlyInAnyOrderElementsOf(result);
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+		assertThat(history).hasSize(1);
+		assertThat(history.get(0).getCommand()).isEqualTo("activate");
 	}
 
 	@Test
-	public void testInvokeMultipleCommandsAndVerifyAllInHistory() throws Exception {
-		// Given: the server is up, a user and an object exist
-		// And: 3 commands are invoked
-		List<CommandBoundary> expected =
-				IntStream.range(0, 3)
-						.mapToObj(i -> this.commandApi.invokeCommand(buildCommand("command" + i)).get(0))
-						.toList();
+	void testInvokeCommandAsOperatorForbidden() {
+		UserBoundary operator = createOperator("operator2@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device2", "ACTIVE", true);
 
-		// When: I GET all commands from admin history
-		// Then: all 3 commands are present
-		assertThat(this.adminApi.exportAllCommands())
-				.usingRecursiveFieldByFieldElementComparator(this.config)
-				.containsExactlyInAnyOrderElementsOf(expected);
+		assertStatus(403, () -> this.commandApi.invokeCommand(
+				TestConstants.DEFAULT_PASSWORD, buildCommand(operator, target, "activate", Map.of())));
 	}
 
 	@Test
-	public void testInvokeCommandWithMissingCommandFails() throws Exception {
-		// Given: a command without a command string
-		CommandBoundary invalid = buildCommand(null);
+	void testInvokeCommandAsAdminForbidden() {
+		UserBoundary operator = createOperator("operator3@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device3", "ACTIVE", true);
 
-		// Then: the server returns a client error status code
-		try {
-			this.commandApi.invokeCommand(invalid);
-			assertThat(false).isTrue();
-		} catch (Exception e) {
-			assertThat(e.getMessage()).contains("400");
-		}
+		assertStatus(403, () -> this.commandApi.invokeCommand(
+				TestConstants.ADMIN_PASSWORD, buildCommand(this.adminUser, target, "activate", Map.of())));
 	}
 
 	@Test
-	public void testInvokeCommandWithBlankCommandFails() throws Exception {
-		// Given: a command with an empty command string
-		CommandBoundary invalid = buildCommand("");
+	void testInvokeCommandWithWrongPasswordFails() {
+		UserBoundary operator = createOperator("operator4@example.com");
+		UserBoundary endUser = createEndUser("enduser4@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device4", "ACTIVE", true);
 
-		// Then: the server returns a client error status code
-		try {
-			this.commandApi.invokeCommand(invalid);
-			assertThat(false).isTrue();
-		} catch (Exception e) {
-			assertThat(e.getMessage()).contains("400");
-		}
+		assertStatus(401, () -> this.commandApi.invokeCommand(
+				"WrongPass1!", buildCommand(endUser, target, "activate", Map.of())));
 	}
 
 	@Test
-	public void testInvokeCommandWithWhitespaceOnlyCommandFails() throws Exception {
-		// Given: a command with a whitespace-only command string
-		CommandBoundary invalid = buildCommand("   ");
+	void testInvokeCommandWithMissingCommandNameFails() {
+		UserBoundary operator = createOperator("operator5@example.com");
+		UserBoundary endUser = createEndUser("enduser5@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device5", "ACTIVE", true);
 
-		// Then: the server returns a client error status code
-		try {
-			this.commandApi.invokeCommand(invalid);
-			assertThat(false).isTrue();
-		} catch (Exception e) {
-			assertThat(e.getMessage()).contains("400");
-		}
+		CommandBoundary command = buildCommand(endUser, target, null, Map.of());
+		assertStatus(400, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeCommandWithBlankCommandNameFails() {
+		UserBoundary operator = createOperator("operator6@example.com");
+		UserBoundary endUser = createEndUser("enduser6@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device6", "ACTIVE", true);
+
+		CommandBoundary command = buildCommand(endUser, target, "   ", Map.of());
+		assertStatus(400, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeCommandWithMissingInvokedByFails() {
+		UserBoundary operator = createOperator("operator7@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device7", "ACTIVE", true);
+
+		CommandBoundary command = new CommandBoundary();
+		command.setCommand("activate");
+		TargetObjectIdBoundary targetRef = new TargetObjectIdBoundary();
+		targetRef.setObjectId(target.getObjectId());
+		command.setTargetObject(targetRef);
+
+		assertStatus(400, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeCommandWithMissingTargetObjectFails() {
+		UserBoundary endUser = createEndUser("enduser8@example.com");
+
+		CommandBoundary command = new CommandBoundary();
+		command.setCommand("activate");
+		UserRefBoundary invokedBy = new UserRefBoundary();
+		invokedBy.setUserId(endUser.getUserId());
+		command.setInvokedBy(invokedBy);
+
+		assertStatus(400, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeCommandOnNonExistentObjectFails() {
+		UserBoundary endUser = createEndUser("enduser9@example.com");
+		ObjectBoundary fakeTarget = new ObjectBoundary();
+		ObjectIdBoundary fakeId = new ObjectIdBoundary();
+		fakeId.setSystemID(TestConstants.SYSTEM_ID);
+		fakeId.setObjectId("does-not-exist");
+		fakeTarget.setObjectId(fakeId);
+
+		CommandBoundary command = buildCommand(endUser, fakeTarget, "activate", Map.of());
+		assertStatus(404, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeCommandOnInactiveObjectFails() {
+		UserBoundary operator = createOperator("operator10@example.com");
+		UserBoundary endUser = createEndUser("enduser10@example.com");
+		ObjectBoundary inactiveTarget = createObjectAs(operator, "Device", "Device10", "MAINTENANCE", false);
+
+		CommandBoundary command = buildCommand(endUser, inactiveTarget, "activate", Map.of());
+		assertStatus(404, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testInvokeUnknownCommandNameHasNoSideEffectsButIsStored() {
+		UserBoundary operator = createOperator("operator11@example.com");
+		UserBoundary endUser = createEndUser("enduser11@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device11", "ACTIVE", true);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "SomeUnknownCommand", Map.of("noop", true)));
+
+		ObjectBoundary reloaded = reload(operator, target);
+		assertThat(reloaded.getStatus()).isEqualTo("ACTIVE");
+		assertThat(reloaded.getObjectDetails()).isEmpty();
+	}
+
+	@Test
+	void testBinCollectedResetsFillLevelAndUpdatesRouteAndTruck() {
+		UserBoundary operator = createOperator("operator12@example.com");
+		UserBoundary endUser = createEndUser("enduser12@example.com");
+
+		ObjectBoundary truck = createObjectAs(operator, "TRUCK", "Truck12", "ACTIVE", true);
+		Map<String, Object> routeDetails = new HashMap<>();
+		routeDetails.put("assignedTruckId", truck.getObjectId().getObjectId());
+		ObjectBoundary route = createObjectWithDetails(operator, "ROUTE", "Route12", "ACTIVE", true, routeDetails);
+		ObjectBoundary bin = createObjectAs(operator, "BIN", "Bin12", "ACTIVE", true);
+		bindChild(operator, route, bin);
+
+		Map<String, Object> attrs = new HashMap<>();
+		attrs.put("collectedAt", "2026-07-04T10:00:00Z");
+		attrs.put("collectedWeight", 12.5);
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, buildCommand(endUser, bin, "BinCollected", attrs));
+
+		ObjectBoundary reloadedBin = reload(operator, bin);
+		assertThat(reloadedBin.getObjectDetails().get("fillLevel")).isEqualTo(0);
+		assertThat(reloadedBin.getObjectDetails().get("lastCollected")).isEqualTo("2026-07-04T10:00:00Z");
+
+		ObjectBoundary reloadedRoute = reload(operator, route);
+		@SuppressWarnings("unchecked")
+		List<Object> completedBinIds = (List<Object>) reloadedRoute.getObjectDetails().get("completedBinIds");
+		assertThat(completedBinIds).contains(bin.getObjectId().getObjectId());
+
+		ObjectBoundary reloadedTruck = reload(operator, truck);
+		assertThat(((Number) reloadedTruck.getObjectDetails().get("currentLoad")).doubleValue()).isEqualTo(12.5);
+		assertThat(((Number) reloadedTruck.getObjectDetails().get("collectedCount")).longValue()).isEqualTo(1L);
+	}
+
+	@Test
+	void testBinCollectedFailsWhenBinNotBoundToRoute() {
+		UserBoundary operator = createOperator("operator13@example.com");
+		UserBoundary endUser = createEndUser("enduser13@example.com");
+		ObjectBoundary unboundBin = createObjectAs(operator, "BIN", "UnboundBin13", "ACTIVE", true);
+
+		CommandBoundary command = buildCommand(endUser, unboundBin, "BinCollected", Map.of("collectedWeight", 5.0));
+		assertStatus(400, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
+	void testBinErrorReportedSetsMaintenanceAndRemovesFromRoute() {
+		UserBoundary operator = createOperator("operator14@example.com");
+		UserBoundary endUser = createEndUser("enduser14@example.com");
+
+		ObjectBoundary bin = createObjectAs(operator, "BIN", "Bin14", "ACTIVE", true);
+		String binUUID = bin.getObjectId().getObjectId();
+		Map<String, Object> routeDetails = new HashMap<>();
+		routeDetails.put("binIds", new ArrayList<>(List.of(binUUID, "other-bin-id")));
+		routeDetails.put("completedBinIds", new ArrayList<>(List.of(binUUID)));
+		ObjectBoundary route = createObjectWithDetails(operator, "ROUTE", "Route14", "ACTIVE", true, routeDetails);
+		bindChild(operator, route, bin);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, bin, "BinErrorReported", Map.of("errorType", "jam")));
+
+		ObjectBoundary reloadedBin = reload(operator, bin);
+		assertThat(reloadedBin.getObjectDetails().get("status")).isEqualTo("maintenance");
+		assertThat(reloadedBin.getObjectDetails().get("errorStatus")).isEqualTo("jam");
+		// The top-level status column (used by search/byStatus) is untouched.
+		assertThat(reloadedBin.getStatus()).isEqualTo("ACTIVE");
+
+		ObjectBoundary reloadedRoute = reload(operator, route);
+		@SuppressWarnings("unchecked")
+		List<Object> binIds = (List<Object>) reloadedRoute.getObjectDetails().get("binIds");
+		@SuppressWarnings("unchecked")
+		List<Object> completedBinIds = (List<Object>) reloadedRoute.getObjectDetails().get("completedBinIds");
+		assertThat(binIds).doesNotContain(binUUID).contains("other-bin-id");
+		assertThat(completedBinIds).doesNotContain(binUUID);
+	}
+
+	@Test
+	void testTruckArrivedAtDepotSetsRouteReturningWhenInvokedOnRoute() {
+		UserBoundary operator = createOperator("operator15@example.com");
+		UserBoundary endUser = createEndUser("enduser15@example.com");
+
+		ObjectBoundary truck = createObjectAs(operator, "TRUCK", "Truck15", "ACTIVE", true);
+		Map<String, Object> routeDetails = new HashMap<>();
+		routeDetails.put("assignedTruckId", truck.getObjectId().getObjectId());
+		ObjectBoundary route = createObjectWithDetails(operator, "ROUTE", "Route15", "ACTIVE", true, routeDetails);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, route, "TruckArrivedAtDepot", Map.of("arrivedAt", "2026-07-04T12:00:00Z")));
+
+		ObjectBoundary reloadedRoute = reload(operator, route);
+		assertThat(reloadedRoute.getObjectDetails().get("status")).isEqualTo("returning");
+		assertThat(reloadedRoute.getObjectDetails().get("completedAt")).isEqualTo("2026-07-04T12:00:00Z");
+
+		ObjectBoundary reloadedTruck = reload(operator, truck);
+		assertThat(reloadedTruck.getObjectDetails().get("status")).isEqualTo("returning");
+	}
+
+	@Test
+	void testTruckArrivedAtDepotSetsTruckReturningWhenInvokedOnTruck() {
+		UserBoundary operator = createOperator("operator16@example.com");
+		UserBoundary endUser = createEndUser("enduser16@example.com");
+
+		ObjectBoundary truck = createObjectAs(operator, "TRUCK", "Truck16", "ACTIVE", true);
+		Map<String, Object> routeDetails = new HashMap<>();
+		routeDetails.put("assignedTruckId", truck.getObjectId().getObjectId());
+		ObjectBoundary route = createObjectWithDetails(operator, "ROUTE", "Route16", "ACTIVE", true, routeDetails);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, truck, "TruckArrivedAtDepot", Map.of("arrivedAt", "2026-07-04T13:00:00Z")));
+
+		ObjectBoundary reloadedTruck = reload(operator, truck);
+		assertThat(reloadedTruck.getObjectDetails().get("status")).isEqualTo("returning");
+
+		ObjectBoundary reloadedRoute = reload(operator, route);
+		assertThat(reloadedRoute.getObjectDetails().get("status")).isEqualTo("returning");
+	}
+
+	@Test
+	void testGetCommandHistoryAsAdminSucceeds() {
+		UserBoundary operator = createOperator("operator17@example.com");
+		UserBoundary endUser = createEndUser("enduser17@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device17", "ACTIVE", true);
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, buildCommand(endUser, target, "activate", Map.of()));
+
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+
+		assertThat(history).hasSize(1);
+	}
+
+	@Test
+	void testGetCommandHistoryAsNonAdminForbidden() {
+		UserBoundary operator = createOperator("operator18@example.com");
+
+		assertStatus(403, () -> this.adminApi.exportAllCommands(
+				operator.getUserId().getSystemID(), "operator18@example.com", TestConstants.DEFAULT_PASSWORD, 20, 0));
+	}
+
+	@Test
+	void testGetCommandHistoryDeprecatedReturns410() {
+		assertStatus(410, () -> this.adminApi.exportAllCommandsDeprecated(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD));
+	}
+
+	@Test
+	void testDeleteAllCommandsAsAdminSucceeds() {
+		UserBoundary operator = createOperator("operator19@example.com");
+		UserBoundary endUser = createEndUser("enduser19@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device19", "ACTIVE", true);
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, buildCommand(endUser, target, "activate", Map.of()));
+
+		this.adminApi.deleteAllCommands(this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD);
+
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+		assertThat(history).isEmpty();
+	}
+
+	@Test
+	void testDeleteAllCommandsAsNonAdminForbidden() {
+		UserBoundary operator = createOperator("operator20@example.com");
+
+		assertStatus(403, () -> this.adminApi.deleteAllCommands(
+				operator.getUserId().getSystemID(), "operator20@example.com", TestConstants.DEFAULT_PASSWORD));
+	}
+
+	@Test
+	void testCommandHistoryPagination() {
+		UserBoundary operator = createOperator("operator21@example.com");
+		UserBoundary endUser = createEndUser("enduser21@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device21", "ACTIVE", true);
+
+		Set<String> expectedIds = IntStream.range(0, 5)
+				.mapToObj(i -> this.commandApi.invokeCommand(
+						TestConstants.DEFAULT_PASSWORD, buildCommand(endUser, target, "cmd" + i, Map.of())).get(0))
+				.map(c -> c.getCommandId().getCommandId())
+				.collect(Collectors.toSet());
+
+		List<String> collected = new ArrayList<>();
+		int page = 0;
+		int size = 2;
+		List<CommandBoundary> pageResult;
+		do {
+			pageResult = this.adminApi.exportAllCommands(
+					this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, size, page);
+			assertThat(pageResult.size()).isLessThanOrEqualTo(size);
+			pageResult.forEach(c -> collected.add(c.getCommandId().getCommandId()));
+			page++;
+		} while (!pageResult.isEmpty());
+
+		assertThat(collected).hasSize(5);
+		assertThat(new HashSet<>(collected)).isEqualTo(expectedIds);
 	}
 }
