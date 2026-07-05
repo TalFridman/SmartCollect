@@ -78,6 +78,34 @@ class ObjectRelationsTests extends BaseIntegrationTest {
 	}
 
 	@Test
+	void testBindObjectsWithWrongPasswordFails() {
+		UserBoundary operator = createOperator("operator3b@example.com");
+		ObjectBoundary parent = createObjectAs(operator, "Route", "Route3b", "ACTIVE", true);
+		ObjectBoundary child = createObjectAs(operator, "Bin", "Bin3b", "ACTIVE", true);
+
+		ObjectChildIdBoundary ref = new ObjectChildIdBoundary();
+		ref.setChildId(child.getObjectId());
+
+		assertStatus(401, () -> this.objectApi.bindObjects(
+				parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), "operator3b@example.com", "WrongPass1!", ref));
+	}
+
+	@Test
+	void testBindObjectsAsAdminForbidden() {
+		UserBoundary operator = createOperator("operator3c@example.com");
+		ObjectBoundary parent = createObjectAs(operator, "Route", "Route3c", "ACTIVE", true);
+		ObjectBoundary child = createObjectAs(operator, "Bin", "Bin3c", "ACTIVE", true);
+
+		ObjectChildIdBoundary ref = new ObjectChildIdBoundary();
+		ref.setChildId(child.getObjectId());
+
+		assertStatus(403, () -> this.objectApi.bindObjects(
+				parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, ref));
+	}
+
+	@Test
 	void testBindObjectsWithNonExistentParentFails() {
 		UserBoundary operator = createOperator("operator4@example.com");
 		ObjectBoundary child = createObjectAs(operator, "Bin", "Bin4", "ACTIVE", true);
@@ -227,6 +255,26 @@ class ObjectRelationsTests extends BaseIntegrationTest {
 				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 3, 0);
 		List<ObjectBoundary> secondPage = this.objectApi.getChildren(
 				parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 3, 1);
+
+		assertThat(firstPage).hasSize(3);
+		assertThat(secondPage).hasSize(1);
+	}
+
+	@Test
+	void testGetParentsPaginationRespectsSize() {
+		UserBoundary operator = createOperator("operator15@example.com");
+		ObjectBoundary child = createObjectAs(operator, "Bin", "Bin15", "ACTIVE", true);
+		for (int i = 0; i < 4; i++) {
+			ObjectBoundary parent = createObjectAs(operator, "Route", "Route15-" + i, "ACTIVE", true);
+			bind(operator, parent, child);
+		}
+
+		List<ObjectBoundary> firstPage = this.objectApi.getParents(
+				child.getObjectId().getSystemID(), child.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 3, 0);
+		List<ObjectBoundary> secondPage = this.objectApi.getParents(
+				child.getObjectId().getSystemID(), child.getObjectId().getObjectId(),
 				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 3, 1);
 
 		assertThat(firstPage).hasSize(3);

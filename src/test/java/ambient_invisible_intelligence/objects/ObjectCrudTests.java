@@ -112,6 +112,14 @@ class ObjectCrudTests extends BaseIntegrationTest {
 	}
 
 	@Test
+	void testCreateObjectWithNonExistentCreatedByUserFails() {
+		UserBoundary ghost = fakeUser(TestConstants.SYSTEM_ID, "ghost-creator@nowhere.test");
+		ObjectBoundary object = buildObject(ghost, "Bin", "Bin", "ACTIVE", true);
+
+		assertStatus(401, () -> this.objectApi.createObject(TestConstants.DEFAULT_PASSWORD, object));
+	}
+
+	@Test
 	void testGetSpecificObjectAsOperatorSucceeds() {
 		UserBoundary operator = createOperator("operator7@example.com");
 		ObjectBoundary created = createObjectAs(operator, "Bin", "Bin", "ACTIVE", true);
@@ -145,6 +153,17 @@ class ObjectCrudTests extends BaseIntegrationTest {
 
 		assertStatus(403, () -> this.objectApi.getObject(systemID, objectId,
 				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD));
+	}
+
+	@Test
+	void testGetSpecificObjectWithWrongPasswordFails() {
+		UserBoundary operator = createOperator("operator9b@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "Bin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		assertStatus(401, () -> this.objectApi.getObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operator9b@example.com", "WrongPass1!"));
 	}
 
 	@Test
@@ -226,6 +245,34 @@ class ObjectCrudTests extends BaseIntegrationTest {
 
 		assertStatus(403, () -> this.objectApi.updateObject(systemID, objectId,
 				endUser.getUserId().getSystemID(), "enduser13@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateObjectWithWrongPasswordFails() {
+		UserBoundary operator = createOperator("operator13b@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "Bin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setAlias("ShouldNotApply");
+
+		assertStatus(401, () -> this.objectApi.updateObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operator13b@example.com", "WrongPass1!", update));
+	}
+
+	@Test
+	void testUpdateObjectAsAdminForbidden() {
+		UserBoundary operator = createOperator("operator13c@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "Bin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setAlias("ShouldNotApply");
+
+		assertStatus(403, () -> this.objectApi.updateObject(systemID, objectId,
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, update));
 	}
 
 	@Test

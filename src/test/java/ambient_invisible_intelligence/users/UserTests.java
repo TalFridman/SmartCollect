@@ -80,6 +80,20 @@ class UserTests extends BaseIntegrationTest {
 	}
 
 	@Test
+	void testCreateUserWithNullEmailFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				null, TestConstants.DEFAULT_PASSWORD, "END_USER", "NullEmail", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithBlankEmailFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"   ", TestConstants.DEFAULT_PASSWORD, "END_USER", "BlankEmail", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
 	void testCreateUserWithShortPasswordFails() {
 		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
 				"shortpwd@example.com", "a1!", "END_USER", "ShortPwd", "avatar.png");
@@ -225,5 +239,35 @@ class UserTests extends BaseIntegrationTest {
 
 		UserBoundary reloaded = this.userApi.login(systemID, "changepwd@example.com", "NewPass1!");
 		assertThat(reloaded.getUserId().getEmail()).isEqualTo("changepwd@example.com");
+	}
+
+	@Test
+	void testUpdateWithShortPasswordFails() {
+		UserBoundary created = createUser("updateshortpwd@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setPassword("a1!");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "updateshortpwd@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateWithPasswordMissingDigitFails() {
+		UserBoundary created = createUser("updatenodigit@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setPassword("Password!");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "updatenodigit@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateWithPasswordMissingSpecialCharFails() {
+		UserBoundary created = createUser("updatenospecial@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setPassword("Password1");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "updatenospecial@example.com", TestConstants.DEFAULT_PASSWORD, update));
 	}
 }

@@ -23,6 +23,7 @@ import ambient_invisible_intelligence.boundaries.LocationBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.boundaries.TargetObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
+import ambient_invisible_intelligence.boundaries.UserIdBoundary;
 import ambient_invisible_intelligence.boundaries.UserRefBoundary;
 import ambient_invisible_intelligence.boundaries.UserWithPasswordBoundary;
 import ambient_invisible_intelligence.rest.AdminApi;
@@ -117,6 +118,16 @@ public abstract class BaseIntegrationTest {
 
 	protected UserBoundary createEndUser(String email) {
 		return createUser(email, TestConstants.DEFAULT_PASSWORD, TestConstants.END_USER_ROLE, "EndUser-" + email, "user.png");
+	}
+
+	/** A user-shaped reference with no matching row in the DB, for identity-mismatch tests. */
+	protected UserBoundary fakeUser(String systemID, String email) {
+		UserBoundary user = new UserBoundary();
+		UserIdBoundary userId = new UserIdBoundary();
+		userId.setSystemID(systemID);
+		userId.setEmail(email);
+		user.setUserId(userId);
+		return user;
 	}
 
 	protected ObjectBoundary buildObject(UserBoundary creator, String type, String alias, String status, Boolean active) {

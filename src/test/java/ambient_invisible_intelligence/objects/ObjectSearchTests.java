@@ -178,6 +178,37 @@ class ObjectSearchTests extends BaseIntegrationTest {
 	}
 
 	@Test
+	void testSearchByLocationWithKmUnitsConvertsDistanceCorrectly() {
+		// Center and point are pure-latitude offset by 0.5 degrees (~55.5 km),
+		// so the cos(lat) longitude term never enters the calculation.
+		UserBoundary operator = createOperator("operator16@example.com");
+		createObjectWithLocation(operator, "Bin", "KmTarget16", "ACTIVE", true, 32.5, 34.0);
+
+		List<ObjectBoundary> tooClose = this.objectApi.searchByLocation(32.0, 34.0, 50, "KM",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+		List<ObjectBoundary> farEnough = this.objectApi.searchByLocation(32.0, 34.0, 60, "KM",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(tooClose).extracting(ObjectBoundary::getAlias).doesNotContain("KmTarget16");
+		assertThat(farEnough).extracting(ObjectBoundary::getAlias).contains("KmTarget16");
+	}
+
+	@Test
+	void testSearchByLocationWithMilesUnitsConvertsDistanceCorrectly() {
+		// Same ~55.5 km (~34.5 mile) pure-latitude offset as the KM test.
+		UserBoundary operator = createOperator("operator17@example.com");
+		createObjectWithLocation(operator, "Bin", "MilesTarget17", "ACTIVE", true, 32.5, 34.0);
+
+		List<ObjectBoundary> tooClose = this.objectApi.searchByLocation(32.0, 34.0, 30, "MILES",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+		List<ObjectBoundary> farEnough = this.objectApi.searchByLocation(32.0, 34.0, 40, "MILES",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(tooClose).extracting(ObjectBoundary::getAlias).doesNotContain("MilesTarget17");
+		assertThat(farEnough).extracting(ObjectBoundary::getAlias).contains("MilesTarget17");
+	}
+
+	@Test
 	void testSearchByLocationAsEndUserOnlyReturnsActive() {
 		UserBoundary operator = createOperator("operator13@example.com");
 		UserBoundary endUser = createEndUser("enduser13@example.com");

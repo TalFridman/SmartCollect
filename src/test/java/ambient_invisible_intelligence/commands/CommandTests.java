@@ -149,6 +149,16 @@ class CommandTests extends BaseIntegrationTest {
 	}
 
 	@Test
+	void testInvokeCommandWithNonExistentInvokedByUserFails() {
+		UserBoundary operator = createOperator("operator9b@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "Device9b", "ACTIVE", true);
+		UserBoundary ghost = fakeUser(TestConstants.SYSTEM_ID, "ghost-invoker@nowhere.test");
+
+		CommandBoundary command = buildCommand(ghost, target, "activate", Map.of());
+		assertStatus(401, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
+
+	@Test
 	void testInvokeCommandOnNonExistentObjectFails() {
 		UserBoundary endUser = createEndUser("enduser9@example.com");
 		ObjectBoundary fakeTarget = new ObjectBoundary();
@@ -214,6 +224,30 @@ class CommandTests extends BaseIntegrationTest {
 		ObjectBoundary reloadedTruck = reload(operator, truck);
 		assertThat(((Number) reloadedTruck.getObjectDetails().get("currentLoad")).doubleValue()).isEqualTo(12.5);
 		assertThat(((Number) reloadedTruck.getObjectDetails().get("collectedCount")).longValue()).isEqualTo(1L);
+	}
+
+	@Test
+	void testInvokeCommandLeavesTargetIdentityAndCreationTimestampUnchanged() {
+		UserBoundary operator = createOperator("operator12b@example.com");
+		UserBoundary endUser = createEndUser("enduser12b@example.com");
+
+		ObjectBoundary truck = createObjectAs(operator, "TRUCK", "Truck12b", "ACTIVE", true);
+		Map<String, Object> routeDetails = new HashMap<>();
+		routeDetails.put("assignedTruckId", truck.getObjectId().getObjectId());
+		ObjectBoundary route = createObjectWithDetails(operator, "ROUTE", "Route12b", "ACTIVE", true, routeDetails);
+		ObjectBoundary bin = createObjectAs(operator, "BIN", "Bin12b", "ACTIVE", true);
+		bindChild(operator, route, bin);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, bin, "BinCollected", Map.of("collectedWeight", 3.0)));
+
+		for (ObjectBoundary original : List.of(truck, route, bin)) {
+			ObjectBoundary reloaded = reload(operator, original);
+			assertThat(reloaded.getObjectId().getSystemID()).isEqualTo(original.getObjectId().getSystemID());
+			assertThat(reloaded.getObjectId().getObjectId()).isEqualTo(original.getObjectId().getObjectId());
+			assertThat(reloaded.getCreationTimestamp().toInstant().toEpochMilli())
+					.isEqualTo(original.getCreationTimestamp().toInstant().toEpochMilli());
+		}
 	}
 
 	@Test
