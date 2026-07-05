@@ -29,5 +29,6 @@ Thumbs.db
 .idea/
 out/
 
-# Frontend files
-src/main/resources/static/
+# Data initialization & launcher
+run.bat
+src/main/java/ambient_invisible_intelligence/logic/DataInitializer.java
