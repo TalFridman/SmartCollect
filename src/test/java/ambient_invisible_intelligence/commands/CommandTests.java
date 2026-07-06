@@ -408,4 +408,98 @@ class CommandTests extends BaseIntegrationTest {
 		assertThat(collected).hasSize(5);
 		assertThat(new HashSet<>(collected)).isEqualTo(expectedIds);
 	}
+
+	@Test
+	void testInvokeCommandAttributesArePreservedInHistory() {
+		UserBoundary operator = createOperator("operatorAttrs@example.com");
+		UserBoundary endUser = createEndUser("enduserAttrs@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DeviceAttrs", "ACTIVE", true);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "activate", Map.of("intensity", "high", "retries", "3")));
+
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+
+		assertThat(history).hasSize(1);
+		assertThat(history.get(0).getCommandAttributes())
+				.containsEntry("intensity", "high")
+				.containsEntry("retries", "3");
+	}
+
+	@Test
+	void testInvokeCommandSetsInvocationTimestamp() {
+		UserBoundary operator = createOperator("operatorTs@example.com");
+		UserBoundary endUser = createEndUser("enduserTs@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DeviceTs", "ACTIVE", true);
+
+		List<CommandBoundary> result = this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "activate", Map.of()));
+
+		assertThat(result.get(0).getInvocationTimestamp()).isNotNull();
+	}
+
+	@Test
+	void testInvokeCommandGeneratedCommandIdHasSystemID() {
+		UserBoundary operator = createOperator("operatorCmdId@example.com");
+		UserBoundary endUser = createEndUser("enduserCmdId@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DeviceCmdId", "ACTIVE", true);
+
+		List<CommandBoundary> result = this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "activate", Map.of()));
+
+		assertThat(result.get(0).getCommandId().getSystemID()).isEqualTo(TestConstants.SYSTEM_ID);
+	}
+
+	@Test
+	void testInvokeCommandHistoryPreservesInvokedByAndTargetObject() {
+		UserBoundary operator = createOperator("operatorPreserve@example.com");
+		UserBoundary endUser = createEndUser("enduserPreserve@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DevicePreserve", "ACTIVE", true);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "activate", Map.of()));
+
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+
+		assertThat(history).hasSize(1);
+		assertThat(history.get(0).getInvokedBy().getUserId().getEmail()).isEqualTo("enduserPreserve@example.com");
+		assertThat(history.get(0).getTargetObject().getObjectId().getObjectId())
+				.isEqualTo(target.getObjectId().getObjectId());
+	}
+
+	@Test
+	void testInvokeCommandPreservesNestedAttributeValues() {
+		UserBoundary operator = createOperator("operatorNested@example.com");
+		UserBoundary endUser = createEndUser("enduserNested@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DeviceNested", "ACTIVE", true);
+
+		this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD,
+				buildCommand(endUser, target, "activate", Map.of("payload", Map.of("inner", "deepValue"))));
+
+		List<CommandBoundary> history = this.adminApi.exportAllCommands(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0);
+
+		@SuppressWarnings("unchecked")
+		Map<String, Object> payload = (Map<String, Object>) history.get(0).getCommandAttributes().get("payload");
+		assertThat(payload).containsEntry("inner", "deepValue");
+	}
+
+	@Test
+	void testInvokeCommandTargetFromDifferentSystemIdReturns404() {
+		UserBoundary operator = createOperator("operatorDiffSys@example.com");
+		UserBoundary endUser = createEndUser("enduserDiffSys@example.com");
+		ObjectBoundary target = createObjectAs(operator, "Device", "DeviceDiffSys", "ACTIVE", true);
+
+		CommandBoundary command = buildCommand(endUser, target, "activate", Map.of());
+		ObjectIdBoundary forgedTargetId = new ObjectIdBoundary();
+		forgedTargetId.setSystemID("other-system");
+		forgedTargetId.setObjectId(target.getObjectId().getObjectId());
+		TargetObjectIdBoundary targetRef = new TargetObjectIdBoundary();
+		targetRef.setObjectId(forgedTargetId);
+		command.setTargetObject(targetRef);
+
+		assertStatus(404, () -> this.commandApi.invokeCommand(TestConstants.DEFAULT_PASSWORD, command));
+	}
 }

@@ -280,4 +280,84 @@ class ObjectRelationsTests extends BaseIntegrationTest {
 		assertThat(firstPage).hasSize(3);
 		assertThat(secondPage).hasSize(1);
 	}
+
+	@Test
+	void testThreeLevelChainGrandparentChildrenDoNotIncludeGrandchild() {
+		UserBoundary operator = createOperator("operatorChain1@example.com");
+		ObjectBoundary grandparent = createObjectAs(operator, "Route", "Grandparent1", "ACTIVE", true);
+		ObjectBoundary parent = createObjectAs(operator, "Bin", "Parent1", "ACTIVE", true);
+		ObjectBoundary child = createObjectAs(operator, "Bin", "Child1", "ACTIVE", true);
+		bind(operator, grandparent, parent);
+		bind(operator, parent, child);
+
+		List<ObjectBoundary> grandparentChildren = this.objectApi.getChildren(
+				grandparent.getObjectId().getSystemID(), grandparent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(grandparentChildren).extracting(ObjectBoundary::getAlias).containsExactly("Parent1");
+	}
+
+	@Test
+	void testThreeLevelChainMiddleObjectHasBothParentAndChild() {
+		UserBoundary operator = createOperator("operatorChain2@example.com");
+		ObjectBoundary grandparent = createObjectAs(operator, "Route", "Grandparent2", "ACTIVE", true);
+		ObjectBoundary parent = createObjectAs(operator, "Bin", "Parent2", "ACTIVE", true);
+		ObjectBoundary child = createObjectAs(operator, "Bin", "Child2", "ACTIVE", true);
+		bind(operator, grandparent, parent);
+		bind(operator, parent, child);
+
+		List<ObjectBoundary> parentsOfMiddle = this.objectApi.getParents(
+				parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+		List<ObjectBoundary> childrenOfMiddle = this.objectApi.getChildren(
+				parent.getObjectId().getSystemID(), parent.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(parentsOfMiddle).extracting(ObjectBoundary::getAlias).containsExactly("Grandparent2");
+		assertThat(childrenOfMiddle).extracting(ObjectBoundary::getAlias).containsExactly("Child2");
+	}
+
+	@Test
+	void testUnboundParentHasEmptyChildrenAndUnboundChildHasEmptyParents() {
+		UserBoundary operator = createOperator("operatorUnbound@example.com");
+		ObjectBoundary lonely = createObjectAs(operator, "Route", "Lonely", "ACTIVE", true);
+
+		List<ObjectBoundary> children = this.objectApi.getChildren(
+				lonely.getObjectId().getSystemID(), lonely.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+		List<ObjectBoundary> parents = this.objectApi.getParents(
+				lonely.getObjectId().getSystemID(), lonely.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(children).isEmpty();
+		assertThat(parents).isEmpty();
+	}
+
+	@Test
+	void testChildBoundUnderTwoParentsReturnsBothParents() {
+		UserBoundary operator = createOperator("operatorTwoParents@example.com");
+		ObjectBoundary parentA = createObjectAs(operator, "Route", "ParentA", "ACTIVE", true);
+		ObjectBoundary parentB = createObjectAs(operator, "Route", "ParentB", "ACTIVE", true);
+		ObjectBoundary child = createObjectAs(operator, "Bin", "SharedChild", "ACTIVE", true);
+		bind(operator, parentA, child);
+		bind(operator, parentB, child);
+
+		List<ObjectBoundary> parents = this.objectApi.getParents(
+				child.getObjectId().getSystemID(), child.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(parents).extracting(ObjectBoundary::getAlias).containsExactlyInAnyOrder("ParentA", "ParentB");
+	}
+
+	@Test
+	void testGetChildrenAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.getChildren(TestConstants.SYSTEM_ID, "any-parent",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
+
+	@Test
+	void testGetParentsAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.getParents(TestConstants.SYSTEM_ID, "any-child",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
 }

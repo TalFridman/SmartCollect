@@ -270,4 +270,59 @@ class UserTests extends BaseIntegrationTest {
 		update.setPassword("Password1");
 		assertStatus(400, () -> this.userApi.updateUser(systemID, "updatenospecial@example.com", TestConstants.DEFAULT_PASSWORD, update));
 	}
+
+	@Test
+	void testCreateUserSystemIdEqualsConfiguredApplicationName() {
+		UserBoundary created = createUser("sysidmatch@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "SysId", "avatar.png");
+
+		assertThat(created.getUserId().getSystemID()).isEqualTo(TestConstants.SYSTEM_ID);
+	}
+
+	@Test
+	void testCreateUserWithNullPasswordFails() {
+		UserWithPasswordBoundary invalid = new UserWithPasswordBoundary(
+				"nullpwd@example.com", null, "END_USER", "NullPwd", "avatar.png");
+		assertStatus(400, () -> this.userApi.createUser(invalid));
+	}
+
+	@Test
+	void testCreateUserWithExactlyFiveCharPasswordSucceeds() {
+		UserBoundary created = createUser("fivechar@example.com", "aB1!c", "END_USER", "FiveChar", "avatar.png");
+
+		assertThat(created.getUserId().getEmail()).isEqualTo("fivechar@example.com");
+	}
+
+	@Test
+	void testUpdateWithBlankAvatarFails() {
+		UserBoundary created = createUser("blankavatarupdate@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setAvatar("   ");
+		assertStatus(400, () -> this.userApi.updateUser(systemID, "blankavatarupdate@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdatePartialOnlyUsernameLeavesRoleAndAvatarUnchanged() {
+		UserBoundary created = createUser("partialupdate@example.com", TestConstants.DEFAULT_PASSWORD, "OPERATOR", "OldName", "old.png");
+		String systemID = created.getUserId().getSystemID();
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setUsername("NewName");
+		this.userApi.updateUser(systemID, "partialupdate@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		UserBoundary reloaded = this.userApi.login(systemID, "partialupdate@example.com", TestConstants.DEFAULT_PASSWORD);
+		assertThat(reloaded.getUsername()).isEqualTo("NewName");
+		assertThat(reloaded.getRole()).isEqualTo("OPERATOR");
+		assertThat(reloaded.getAvatar()).isEqualTo("old.png");
+	}
+
+	@Test
+	void testUpdateWithWrongSystemIdInPathFails() {
+		createUser("wrongsysid@example.com", TestConstants.DEFAULT_PASSWORD, "END_USER", "Name", "avatar.png");
+
+		UserWithPasswordBoundary update = new UserWithPasswordBoundary();
+		update.setUsername("ShouldNotApply");
+		assertStatus(401, () -> this.userApi.updateUser("some-other-systemid", "wrongsysid@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
 }

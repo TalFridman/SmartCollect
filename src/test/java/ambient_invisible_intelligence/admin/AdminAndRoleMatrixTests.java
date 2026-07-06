@@ -178,4 +178,18 @@ class AdminAndRoleMatrixTests extends BaseIntegrationTest {
 		assertStatus(403, () -> this.adminApi.exportAllUsers(systemID, email, TestConstants.DEFAULT_PASSWORD, 20, 0));
 		assertStatus(403, () -> this.adminApi.exportAllCommands(systemID, email, TestConstants.DEFAULT_PASSWORD, 20, 0));
 	}
+
+	@Test
+	void testAdminOperationsWithWrongPasswordReturn401() {
+		assertStatus(401, () -> this.adminApi.deleteAllUsers(this.adminSystemID, TestConstants.ADMIN_EMAIL, "WrongPass1!"));
+		assertStatus(401, () -> this.adminApi.deleteAllObjects(this.adminSystemID, TestConstants.ADMIN_EMAIL, "WrongPass1!"));
+		assertStatus(401, () -> this.adminApi.deleteAllCommands(this.adminSystemID, TestConstants.ADMIN_EMAIL, "WrongPass1!"));
+		assertStatus(401, () -> this.adminApi.exportAllCommands(this.adminSystemID, TestConstants.ADMIN_EMAIL, "WrongPass1!", 20, 0));
+	}
+
+	@Test
+	void testAdminOperationWithNonExistentAdminReturns401() {
+		assertStatus(401, () -> this.adminApi.deleteAllUsers(
+				TestConstants.SYSTEM_ID, "ghost-admin@example.com", TestConstants.ADMIN_PASSWORD));
+	}
 }

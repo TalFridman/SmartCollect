@@ -247,4 +247,72 @@ class ObjectSearchTests extends BaseIntegrationTest {
 
 		assertThat(firstPage).hasSize(2);
 	}
+
+	@Test
+	void testSearchByAliasPatternMatchesPrefixMiddleAndSuffix() {
+		UserBoundary operator = createOperator("operatorPositions@example.com");
+		createObjectAs(operator, "Bin", "KEYprefix", "ACTIVE", true);
+		createObjectAs(operator, "Bin", "midKEYdle", "ACTIVE", true);
+		createObjectAs(operator, "Bin", "suffixKEY", "ACTIVE", true);
+
+		List<ObjectBoundary> results = this.objectApi.searchByAliasPattern("KEY",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(results).extracting(ObjectBoundary::getAlias)
+				.containsExactlyInAnyOrder("KEYprefix", "midKEYdle", "suffixKEY");
+	}
+
+	@Test
+	void testSearchByAliasPartialInputDoesNotMatch() {
+		UserBoundary operator = createOperator("operatorPartialAlias@example.com");
+		createObjectAs(operator, "Bin", "UniqueAliasValue", "ACTIVE", true);
+
+		List<ObjectBoundary> results = this.objectApi.searchByAlias("Unique",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(results).isEmpty();
+	}
+
+	@Test
+	void testUpdateAliasIsReflectedInSearchByAlias() {
+		UserBoundary operator = createOperator("operatorSearchUpdate@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "OldSearchAlias", "ACTIVE", true);
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setAlias("NewSearchAlias");
+		this.objectApi.updateObject(created.getObjectId().getSystemID(), created.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), "operatorSearchUpdate@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		List<ObjectBoundary> byNew = this.objectApi.searchByAlias("NewSearchAlias",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+		List<ObjectBoundary> byOld = this.objectApi.searchByAlias("OldSearchAlias",
+				operator.getUserId().getSystemID(), operator.getUserId().getEmail(), TestConstants.DEFAULT_PASSWORD, 20, 0);
+
+		assertThat(byNew).extracting(ObjectBoundary::getAlias).containsExactly("NewSearchAlias");
+		assertThat(byOld).isEmpty();
+	}
+
+	@Test
+	void testSearchByAliasPatternAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.searchByAliasPattern("Anything",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
+
+	@Test
+	void testSearchByTypeAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.searchByType("Bin",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
+
+	@Test
+	void testSearchByStatusAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.searchByStatus("ACTIVE",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
+
+	@Test
+	void testSearchByLocationAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.searchByLocation(32.0, 34.0, 1.0, "NEUTRAL",
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
+	}
 }

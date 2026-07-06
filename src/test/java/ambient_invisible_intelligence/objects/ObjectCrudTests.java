@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -16,6 +18,7 @@ import ambient_invisible_intelligence.boundaries.LocationBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectBoundary;
 import ambient_invisible_intelligence.boundaries.ObjectIdBoundary;
 import ambient_invisible_intelligence.boundaries.UserBoundary;
+import ambient_invisible_intelligence.boundaries.UserRefBoundary;
 import ambient_invisible_intelligence.support.BaseIntegrationTest;
 import ambient_invisible_intelligence.support.TestConstants;
 
@@ -352,5 +355,163 @@ class ObjectCrudTests extends BaseIntegrationTest {
 	void testGetAllObjectsDeprecatedReturns410EvenWithInvalidCredentials() {
 		assertStatus(410, () -> this.objectApi.getAllObjectsDeprecated(
 				TestConstants.SYSTEM_ID, "nobody@example.com", "WrongPass1!"));
+	}
+
+	@Test
+	void testCreateObjectPreservesPrePopulatedObjectDetails() {
+		UserBoundary operator = createOperator("operatorDetails@example.com");
+		ObjectBoundary object = buildObject(operator, "Bin", "DetailsBin", "ACTIVE", true);
+		Map<String, Object> details = new HashMap<>();
+		details.put("capacity", "120L");
+		object.setObjectDetails(details);
+		ObjectBoundary created = this.objectApi.createObject(TestConstants.DEFAULT_PASSWORD, object);
+
+		ObjectBoundary reloaded = this.objectApi.getObject(
+				created.getObjectId().getSystemID(), created.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), "operatorDetails@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(reloaded.getObjectDetails()).containsEntry("capacity", "120L");
+	}
+
+	@Test
+	void testCreateObjectPreservesLocation() {
+		UserBoundary operator = createOperator("operatorLoc@example.com");
+		ObjectBoundary created = createObjectWithLocation(operator, "Bin", "LocBin", "ACTIVE", true, 32.11, 34.81);
+
+		ObjectBoundary reloaded = this.objectApi.getObject(
+				created.getObjectId().getSystemID(), created.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), "operatorLoc@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(reloaded.getLocation().getLat()).isEqualTo(32.11);
+		assertThat(reloaded.getLocation().getLng()).isEqualTo(34.81);
+	}
+
+	@Test
+	void testCreateSameAliasTwiceGeneratesDifferentObjectIds() {
+		UserBoundary operator = createOperator("operatorDup@example.com");
+		ObjectBoundary first = createObjectAs(operator, "Bin", "SameAlias", "ACTIVE", true);
+		ObjectBoundary second = createObjectAs(operator, "Bin", "SameAlias", "ACTIVE", true);
+
+		assertThat(first.getObjectId().getObjectId()).isNotEqualTo(second.getObjectId().getObjectId());
+	}
+
+	@Test
+	void testUpdateObjectCannotChangeCreatedBy() {
+		UserBoundary operator = createOperator("operatorCreatedBy@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "CreatedByBin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setAlias("Renamed");
+		UserRefBoundary forged = new UserRefBoundary();
+		forged.setUserId(fakeUser(TestConstants.SYSTEM_ID, "intruder@example.com").getUserId());
+		update.setCreatedBy(forged);
+
+		this.objectApi.updateObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorCreatedBy@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		ObjectBoundary reloaded = this.objectApi.getObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorCreatedBy@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(reloaded.getAlias()).isEqualTo("Renamed");
+		assertThat(reloaded.getCreatedBy().getUserId().getEmail()).isEqualTo("operatorCreatedBy@example.com");
+	}
+
+	@Test
+	void testUpdateObjectWithBlankTypeFails() {
+		UserBoundary operator = createOperator("operatorBlankType@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "BlankTypeBin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setType("   ");
+		assertStatus(400, () -> this.objectApi.updateObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorBlankType@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateObjectWithBlankStatusFails() {
+		UserBoundary operator = createOperator("operatorBlankStatus@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "BlankStatusBin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setStatus("   ");
+		assertStatus(400, () -> this.objectApi.updateObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorBlankStatus@example.com", TestConstants.DEFAULT_PASSWORD, update));
+	}
+
+	@Test
+	void testUpdateObjectPartialOnlyStatusLeavesOtherFieldsUnchanged() {
+		UserBoundary operator = createOperator("operatorPartial@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "PartialAlias", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setStatus("FULL");
+		this.objectApi.updateObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorPartial@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		ObjectBoundary reloaded = this.objectApi.getObject(systemID, objectId,
+				operator.getUserId().getSystemID(), "operatorPartial@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(reloaded.getStatus()).isEqualTo("FULL");
+		assertThat(reloaded.getAlias()).isEqualTo("PartialAlias");
+		assertThat(reloaded.getType()).isEqualTo("Bin");
+		assertThat(reloaded.getActive()).isTrue();
+	}
+
+	@Test
+	void testUpdateObjectByDifferentOperatorNotTheCreatorSucceeds() {
+		UserBoundary creator = createOperator("creatorOp@example.com");
+		UserBoundary otherOperator = createOperator("otherOp@example.com");
+		ObjectBoundary created = createObjectAs(creator, "Bin", "SharedBin", "ACTIVE", true);
+		String systemID = created.getObjectId().getSystemID();
+		String objectId = created.getObjectId().getObjectId();
+
+		ObjectBoundary update = new ObjectBoundary();
+		update.setAlias("UpdatedByOther");
+		this.objectApi.updateObject(systemID, objectId,
+				otherOperator.getUserId().getSystemID(), "otherOp@example.com", TestConstants.DEFAULT_PASSWORD, update);
+
+		ObjectBoundary reloaded = this.objectApi.getObject(systemID, objectId,
+				otherOperator.getUserId().getSystemID(), "otherOp@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(reloaded.getAlias()).isEqualTo("UpdatedByOther");
+	}
+
+	@Test
+	void testGetSpecificObjectAsEndUserActiveObjectSucceeds() {
+		UserBoundary operator = createOperator("operatorActiveGet@example.com");
+		UserBoundary endUser = createEndUser("enduserActiveGet@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "ActiveGetBin", "ACTIVE", true);
+
+		ObjectBoundary fetched = this.objectApi.getObject(
+				created.getObjectId().getSystemID(), created.getObjectId().getObjectId(),
+				endUser.getUserId().getSystemID(), "enduserActiveGet@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(fetched.getAlias()).isEqualTo("ActiveGetBin");
+	}
+
+	@Test
+	void testGetSpecificObjectAsOperatorInactiveObjectSucceeds() {
+		UserBoundary operator = createOperator("operatorInactiveGet@example.com");
+		ObjectBoundary created = createObjectAs(operator, "Bin", "InactiveGetBin", "MAINTENANCE", false);
+
+		ObjectBoundary fetched = this.objectApi.getObject(
+				created.getObjectId().getSystemID(), created.getObjectId().getObjectId(),
+				operator.getUserId().getSystemID(), "operatorInactiveGet@example.com", TestConstants.DEFAULT_PASSWORD);
+
+		assertThat(fetched.getAlias()).isEqualTo("InactiveGetBin");
+	}
+
+	@Test
+	void testGetAllObjectsAsAdminForbidden() {
+		assertStatus(403, () -> this.objectApi.getAllObjects(
+				this.adminSystemID, TestConstants.ADMIN_EMAIL, TestConstants.ADMIN_PASSWORD, 20, 0));
 	}
 }
