@@ -34,17 +34,17 @@ import ambient_invisible_intelligence.logic.ObjectsService;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
 
 @Service
-public class ObjectServiceImpl implements ObjectsService {
+public class ObjectsServiceImpl implements ObjectsService {
 	private ObjectRepository objectRepository;
 	private ObjectConverter objectConverter;
 	private AuthService authService;
 	private String systemID;
-	private Log logger = LogFactory.getLog(ObjectServiceImpl.class);
+	private Log logger = LogFactory.getLog(ObjectsServiceImpl.class);
 
 	@PersistenceContext
 	private EntityManager entityManager;
 
-	public ObjectServiceImpl(
+	public ObjectsServiceImpl(
 			ObjectRepository objectRepository,
 			ObjectConverter objectConverter,
 			AuthService authService,

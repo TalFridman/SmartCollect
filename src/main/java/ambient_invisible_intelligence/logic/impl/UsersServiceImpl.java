@@ -20,13 +20,13 @@ import ambient_invisible_intelligence.logic.UsersService;
 import ambient_invisible_intelligence.repositories.UserRepository;
 
 @Service
-public class UserServiceImpl implements UsersService {
+public class UsersServiceImpl implements UsersService {
 	private UserRepository userRepository;
 	private UserConverter userConverter;
 	private String systemID;
 	private AuthService authService;
 
-	public UserServiceImpl(
+	public UsersServiceImpl(
 			UserRepository userRepository,
 			UserConverter userConverter,
 			AuthService authService,

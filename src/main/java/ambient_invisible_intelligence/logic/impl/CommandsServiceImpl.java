@@ -30,7 +30,7 @@ import ambient_invisible_intelligence.repositories.CommandRepository;
 import ambient_invisible_intelligence.repositories.ObjectRepository;
 
 @Service
-public class CommandServiceImpl implements CommandsService {
+public class CommandsServiceImpl implements CommandsService {
 	private CommandRepository commandRepository;
 	private CommandConverter commandConverter;
 	private ObjectRepository objectRepository;
@@ -38,7 +38,7 @@ public class CommandServiceImpl implements CommandsService {
 	private String systemID;
 	private AtomicLong commandCounter;
 
-	public CommandServiceImpl(
+	public CommandsServiceImpl(
 			CommandRepository commandRepository,
 			CommandConverter commandConverter,
 			ObjectRepository objectRepository,
@@ -100,7 +100,6 @@ public class CommandServiceImpl implements CommandsService {
 			throw new NotFoundException("Object not found");
 		}
 
-		//Added now check with tom!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 		// Apply the side effects of this command on the related objects.
 		applyCommandEffects(command.getCommand(), objectEntity, command.getCommandAttributes());
 
