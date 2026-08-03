@@ -1,4 +1,4 @@
-# SmartCollect — Smart Waste Collection System
+# SmartCollect - Smart Waste Collection System
 
 A Spring Boot REST API for managing smart waste collection operations.  
 The system coordinates **bins**, **trucks**, and **collection routes** through a unified API built on top of a generic Object model.
@@ -11,7 +11,7 @@ The system coordinates **bins**, **trucks**, and **collection routes** through a
 |---|---|
 | Language | Java 25 |
 | Framework | Spring Boot 4.1.0 |
-| Database | PostgreSQL (via Docker Compose) — originally MongoDB, migrated mid-project |
+| Database | PostgreSQL (via Docker Compose) - originally MongoDB, migrated mid-project |
 | Build Tool | Gradle 9 |
 | API Docs | OpenAPI / Swagger UI |
 | Testing | JUnit 5 · AssertJ · TestContainers |
@@ -39,18 +39,20 @@ Start the server:
 The server starts on **port 8084**.  
 Swagger UI: `http://localhost:8084/swagger-ui.html`
 
+> For a full production deployment walkthrough (DDL-auto modes, first-run vs. subsequent-run config, seeded demo credentials), see [`INSTRUCTIONS.MD`](INSTRUCTIONS.MD).
+
 ### Run the tests
 ```bash
 ./gradlew test
 ```
 
-Tests use TestContainers — Docker must be running. The test suite spins up its own isolated PostgreSQL container automatically.
+Tests use TestContainers - Docker must be running. The test suite spins up its own isolated PostgreSQL container automatically.
 
 ---
 
 ## Frontend
 
-Static vanilla HTML/CSS/JS, served directly by Spring Boot from `src/main/resources/static` — no build step, no framework, no `package.json`.
+Static vanilla HTML/CSS/JS, served directly by Spring Boot from `src/main/resources/static` - no build step, no framework, no `package.json`.
 
 | Page | Purpose |
 |---|---|
@@ -64,9 +66,9 @@ static/
 ├── index.html / admin.html / operator.html / driver.html
 ├── css/style.css
 └── js/
-    ├── core/       — config, HTTP client, session, UI helpers (loaded first)
-    ├── services/   — userService, objectService, commandService (wrap the REST API)
-    └── pages/      — per-page logic (app, admin, operator, driver)
+    ├── core/       - config, HTTP client, session, UI helpers (loaded first)
+    ├── services/   - userService, objectService, commandService (wrap the REST API)
+    └── pages/      - per-page logic (app, admin, operator, driver)
 ```
 
 ---
@@ -76,7 +78,7 @@ static/
 All endpoints require the `API-Version: 1.4` header.  
 Base path: `/ambient-invisible-intelligence`
 
-### Users — `/users`
+### Users - `/users`
 
 | Method | Path | Description |
 |---|---|---|
@@ -84,7 +86,7 @@ Base path: `/ambient-invisible-intelligence`
 | GET | `/users/login/{systemID}/{userEmail}?password=` | Login |
 | PUT | `/users/{systemID}/{userEmail}?password=` | Update user profile |
 
-### Objects — `/objects`
+### Objects - `/objects`
 
 | Method | Path | Description |
 |---|---|---|
@@ -103,13 +105,13 @@ Base path: `/ambient-invisible-intelligence`
 
 > Non-paginated `@Deprecated` variants of the get-all/children/parents endpoints are also kept for backward compatibility.
 
-### Commands — `/commands`
+### Commands - `/commands`
 
 | Method | Path | Description |
 |---|---|---|
 | POST | `/commands?userPassword=` | Invoke a command on a target object |
 
-### Admin — `/admin`
+### Admin - `/admin`
 
 | Method | Path | Description |
 |---|---|---|
@@ -125,7 +127,7 @@ Base path: `/ambient-invisible-intelligence`
 
 ## Data Models
 
-### UserWithPasswordBoundary (request — create/update)
+### UserWithPasswordBoundary (request - create/update)
 ```json
 {
   "email": "user@example.com",
@@ -164,7 +166,7 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
 }
 ```
 
-`objectDetails` is a free-form map (`Map<String, Object>`) — there are no dedicated BIN/TRUCK/ROUTE boundary classes, just a `type` string convention with these commonly-used keys:
+`objectDetails` is a free-form map (`Map<String, Object>`) - there are no dedicated BIN/TRUCK/ROUTE boundary classes, just a `type` string convention with these commonly-used keys:
 
 **BIN** `objectDetails`:
 ```json
@@ -212,7 +214,7 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
 ```
 `status`: `planned` · `in_progress` · `returning` · `completed` · `cancelled`
 
-### ObjectChildIdBoundary (request — bind child to parent)
+### ObjectChildIdBoundary (request - bind child to parent)
 ```json
 {
   "childId": {
@@ -238,23 +240,23 @@ Password rules: minimum 5 characters, at least one digit, at least one special c
 
 ```
 src/test/java/ambient_invisible_intelligence/
-├── TestContainersConfiguration.java   — shared PostgreSQL container setup
+├── TestContainersConfiguration.java   - shared PostgreSQL container setup
 ├── admin/
-│   └── AdminAndRoleMatrixTests.java   — admin endpoints + role/permission matrix
+│   └── AdminAndRoleMatrixTests.java   - admin endpoints + role/permission matrix
 ├── apiversion/
-│   └── ApiVersionTests.java           — API-Version header enforcement
+│   └── ApiVersionTests.java           - API-Version header enforcement
 ├── commands/
-│   └── CommandTests.java              — command invocation
+│   └── CommandTests.java              - command invocation
 ├── objects/
-│   ├── ObjectCrudTests.java           — create, read, update
-│   ├── ObjectRelationsTests.java      — parent/child binding
-│   └── ObjectSearchTests.java         — search by alias/type/status/location
+│   ├── ObjectCrudTests.java           - create, read, update
+│   ├── ObjectRelationsTests.java      - parent/child binding
+│   └── ObjectSearchTests.java         - search by alias/type/status/location
 ├── users/
-│   └── UserTests.java                 — registration, login, update
+│   └── UserTests.java                 - registration, login, update
 ├── support/
-│   ├── BaseIntegrationTest.java       — shared base class for integration tests
-│   └── TestConstants.java             — shared constants
-└── rest/                              — HTTP client interfaces and config
+│   ├── BaseIntegrationTest.java       - shared base class for integration tests
+│   └── TestConstants.java             - shared constants
+└── rest/                              - HTTP client interfaces and config
     ├── UserApi.java / UserApiConfig.java
     ├── ObjectApi.java / ObjectApiConfig.java
     ├── CommandApi.java / CommandApiConfig.java
@@ -271,7 +273,7 @@ User: postgres
 Password: set via POSTGRES_PASSWORD env var (defaults to "secret")
 ```
 
-Managed via `compose.yaml` and `spring-boot-docker-compose` — Spring Boot auto-connects on startup, no manual `spring.datasource.*` config needed.
+Managed via `compose.yaml` and `spring-boot-docker-compose` - Spring Boot auto-connects on startup, no manual `spring.datasource.*` config needed.
 
 > Originally built on MongoDB; migrated to PostgreSQL mid-project as part of learning relational modeling with JPA/Hibernate.
 
