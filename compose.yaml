@@ -4,6 +4,6 @@ services:
     environment:
       - 'POSTGRES_DB=smartcollect'
       - 'POSTGRES_USER=postgres'
-      - 'POSTGRES_PASSWORD=secret'
+      - 'POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-secret}'
     ports:
       - '5432'
