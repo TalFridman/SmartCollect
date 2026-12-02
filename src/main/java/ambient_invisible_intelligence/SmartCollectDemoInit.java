@@ -27,6 +27,11 @@ public class SmartCollectDemoInit implements CommandLineRunner {
 	private static final String OPERATOR_PASSWORD = "Oper1!7";
 	private static final String DRIVER_PASSWORD = "Driver1!";
 
+	// Per-street marker offsets (degrees) for the 1st..4th bin on the same street.
+	// Longitude offsets stay >= 0 (eastward) so coastal streets don't land in the sea.
+	private static final double[] LAT_OFFSETS = { 0.0, 0.0010, -0.0010, 0.0005 };
+	private static final double[] LNG_OFFSETS = { 0.0, 0.0006,  0.0003, 0.0009 };
+
 	private final UsersService usersService;
 	private final ObjectsService objectsService;
 	private final CommandsService commandsService;
@@ -114,8 +119,10 @@ public class SmartCollectDemoInit implements CommandLineRunner {
 			String capType = Character.toUpperCase(type.charAt(0)) + type.substring(1);
 			String alias   = capType + " Bin " + (i + 1);          // e.g. "General Bin 1"
 			String address = streetNames[si] + " " + num + ", Tel Aviv";
-			double lat     = streetCoords[si][0];
-			double lng     = streetCoords[si][1];
+			// Up to 4 bins share a street; offset each one (~100m) so markers don't stack
+			int round      = i / 20;
+			double lat     = streetCoords[si][0] + LAT_OFFSETS[round];
+			double lng     = streetCoords[si][1] + LNG_OFFSETS[round];
 			int fillLevel  = (i * 13 + 17) % 96;                   // deterministic 0-95
 
 			objectsService.createObject(makeBin(alias, lat, lng, type, 1100, address, fillLevel), OPERATOR_PASSWORD);
